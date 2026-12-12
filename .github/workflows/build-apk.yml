@@ -1,0 +1,47 @@
+name: Build APK Kamera GPS
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Siapkan Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Bangun APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "KameraGPS-build-${{ github.run_number }}.apk"
+
+      - name: Simpan APK sebagai artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KameraGPS-apk
+          path: KameraGPS-build-*.apk
+
+      - name: Terbitkan di halaman Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: kameragps-build-${{ github.run_number }}
+          name: Kamera GPS (build ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          body: |
+            APK Kamera GPS siap dipasang. Unduh file .apk di bawah ini dari HP Android,
+            lalu buka untuk memasang (izinkan "Instal aplikasi tidak dikenal" bila diminta).
+          files: KameraGPS-build-*.apk

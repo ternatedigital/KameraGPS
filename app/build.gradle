@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace = 'id.kameragps.app'
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = 'id.kameragps.app'
+        minSdk = 24
+        targetSdk = 35
+        versionCode = 1
+        versionName = '1.0'
+    }
+
+    signingConfigs {
+        // Kunci tetap supaya versi baru bisa dipasang menimpa versi lama.
+        app {
+            storeFile = file('kameragps.keystore')
+            storePassword = 'kameragps'
+            keyAlias = 'kameragps'
+            keyPassword = 'kameragps'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.app
+        }
+        release {
+            minifyEnabled = false
+            signingConfig = signingConfigs.app
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.13.1'
+}

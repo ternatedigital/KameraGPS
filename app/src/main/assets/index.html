@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kamera GPS</title>
+<meta name="claude:search" content="Aplikasi web profesional untuk menempelkan stempel lokasi GPS pada foto, mirip GPS Map Camera atau Timemark. Pengguna memotret dengan kamera HP atau memilih foto dari galeri, mengisi alamat, koordinat, waktu, logo dan nama perusahaan, memilih titik langsung di peta interaktif, lalu memilih template stempel. Tampilan gelap bergaya kamera dengan jendela bidik dan panel bertab; foto disimpan sebagai JPEG dengan GPS di EXIF.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Montserrat:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:wght@600;700;800&family=Roboto+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f3,#0b0c0e);--panel:light-dark(#ffffff,#141619);--raise:light-dark(#f5f6f8,#1c1f23);--ink:light-dark(#0e1013,#f2f3f5);--mute:light-dark(#646b75,#8e959f);--line:light-dark(#e1e4e8,#262a30);--acc:#ff3b30;--accInk:#fff;--ok:light-dark(#0a7d4f,#3fd49a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{line-height:1.05;margin:0;letter-spacing:-.02em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1320px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.mark{width:38px;height:38px;border-radius:11px;background:var(--acc);display:grid;place-items:center;flex:none;box-shadow:0 6px 18px -6px var(--acc)}
+.mark svg{width:20px;height:20px}
+.brand h1{font-size:19px;font-weight:800}
+.brand p{margin:0;font-size:12.5px;color:var(--mute)}
+.top .sp{flex:1}
+.chipS{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:6px 12px;white-space:nowrap}
+.chipS i{width:7px;height:7px;border-radius:50%;background:var(--mute)}
+.chipS.on{color:var(--ok)}.chipS.on i{background:var(--ok)}
+@media(max-width:520px){.brand p{display:none}}
+</style>
+<header class="top"><div class="in">
+<div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.5" fill="#ff3b30"/></svg></div>
+<div class="brand"><h1>Kamera GPS</h1><p>Stempel lokasi profesional untuk dokumentasi lapangan</p></div>
+<span class="sp"></span>
+<span class="chipS" id="gpsChip"><i></i><span>Koordinat belum diisi</span></span>
+</div></header>
+
+<style>
+main{max-width:1320px;margin:auto;padding:18px 16px 40px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start}.stage{position:sticky;top:82px}}
+.stage{display:grid;gap:12px}
+.vf{position:relative;background:#050607;border-radius:20px;overflow:hidden;min-height:min(70vh,520px);display:grid;place-items:center;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);isolation:isolate}
+.vf::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 0%,#1d2127 0%,#050607 70%);z-index:-1}
+.vf canvas{display:block;width:100%;height:auto;max-height:76vh;object-fit:contain}
+.br{position:absolute;width:34px;height:34px;border:2px solid rgba(255,255,255,.75);pointer-events:none}
+.br.a{top:16px;left:16px;border-right:0;border-bottom:0;border-top-left-radius:10px}
+.br.b{top:16px;right:16px;border-left:0;border-bottom:0;border-top-right-radius:10px}
+.br.c{bottom:16px;left:16px;border-right:0;border-top:0;border-bottom-left-radius:10px}
+.br.d{bottom:16px;right:16px;border-left:0;border-top:0;border-bottom-right-radius:10px}
+.empty{position:relative;color:#c9ced5;text-align:center;padding:40px 24px;display:grid;gap:18px;justify-items:center}
+.empty .ring{width:88px;height:88px;border-radius:50%;border:2px solid rgba(255,255,255,.18);display:grid;place-items:center}
+.empty .ring svg{width:40px;height:40px;color:#fff}
+.empty h2{color:#fff;font-size:clamp(26px,3.4vw,40px);font-weight:800}
+.empty p{margin:0;max-width:36ch;color:#9aa1ab}
+.picks{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:15px;cursor:pointer;transition:transform .15s,background .15s}
+.btn:active{transform:scale(.98)}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:var(--accInk);box-shadow:0 10px 24px -12px var(--acc)}
+.btn.glass{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#fff}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.dock{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px}
+.dock.app{grid-template-columns:auto auto auto minmax(0,1fr)}
+@media(max-width:520px){.dock.app{grid-template-columns:1fr 1fr 1fr}}
+.dock .btn.acc{min-height:54px;font-size:16px}
+@media(max-width:520px){.dock:not(.app){grid-template-columns:1fr 1fr}.dock .btn.acc{grid-column:1/-1}}
+.note{font-size:13.5px;color:var(--mute);margin:0}
+.msg{font-size:14px;border-radius:12px;padding:12px 14px;background:var(--raise);border:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.msg span{flex:1 1 220px}
+.msg button{min-height:38px;padding:0 14px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
+input[type=file]{display:none}
+</style>
+<main>
+<section class="stage">
+<div class="vf" id="vf">
+<span class="br a"></span><span class="br b"></span><span class="br c"></span><span class="br d"></span>
+<div class="empty" id="empty">
+<div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></div>
+<h2>Abadikan, lalu beri lokasi</h2>
+<p>Potret langsung dengan kamera, atau pilih foto dari galeri. Stempel lokasi muncul seketika di sini.</p>
+<div class="picks">
+<label class="btn acc" for="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Buka kamera</label>
+<label class="btn glass" for="gal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg>Galeri</label>
+</div>
+</div>
+<canvas id="cv" class="hide" aria-label="Pratinjau foto dengan stempel lokasi"></canvas>
+</div>
+<input type="file" id="cam" accept="image/*" capture="environment">
+<input type="file" id="gal" accept="image/*">
+<input type="file" id="logoIn" accept="image/*">
+<div id="exifMsg" class="msg hide"></div>
+<div class="dock hide" id="dock">
+<label class="btn" for="cam" title="Foto ulang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Kamera</label>
+<label class="btn" for="gal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg>Galeri</label>
+<button class="btn hide" id="share" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Bagikan</button>
+<button class="btn acc" id="save" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Simpan foto</button>
+</div>
+<p class="note" id="saveNote">Disimpan sebagai JPEG resolusi penuh. Koordinat dan waktu juga ditanam ke data EXIF, sehingga terbaca di Google Foto dan galeri.</p>
+</section>
+
+<style>
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);padding:6px;gap:4px;background:var(--raise);border-bottom:1px solid var(--line)}
+.tabs button{min-height:44px;border:0;border-radius:12px;background:transparent;font-weight:700;font-size:14.5px;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pane{padding:20px;display:grid;gap:16px}
+.pane h3{font-size:13px;font-weight:700;color:var(--mute);letter-spacing:0}
+label.f{display:grid;gap:6px;font-size:13.5px;font-weight:600}
+label.f em{font-style:normal;font-weight:500;color:var(--mute)}
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]),select,textarea{width:100%;min-height:48px;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--raise);transition:border-color .15s,background .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);background:var(--panel);outline:0}
+textarea{min-height:84px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tool{display:grid;justify-items:center;gap:6px;padding:12px 6px;border-radius:14px;border:1px solid var(--line);background:var(--raise);cursor:pointer;font-size:12.5px;font-weight:700;text-align:center;line-height:1.25}
+.tool svg{width:22px;height:22px;color:var(--acc)}
+.tool:hover{border-color:var(--mute)}
+.coordBox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--raise);border:1px dashed var(--line);font-size:13.5px}
+.coordBox b{font-variant-numeric:tabular-nums;flex:1 1 180px}
+.coordBox a,.coordBox button{font-weight:700;color:var(--acc);text-decoration:none;background:none;border:0;cursor:pointer;padding:6px 4px}
+.srch{position:relative;z-index:20}
+.sbox{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--raise);transition:border-color .15s}
+.sbox:focus-within{border-color:var(--acc);background:var(--panel)}
+.sbox svg{width:20px;height:20px;flex:none;color:var(--mute)}
+.sbox input{flex:1;border:0!important;background:transparent!important;padding:10px 0!important;min-height:44px!important}
+.sbox input::-webkit-search-cancel-button{cursor:pointer}
+.sbox button{min-height:42px;padding:0 18px;border:0;border-radius:11px;background:var(--acc);color:var(--accInk);font-weight:700;cursor:pointer;flex:none}
+.sres{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -16px rgba(0,0,0,.45);overflow:hidden;max-height:340px;overflow-y:auto}
+.sres button{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:transparent;cursor:pointer}
+.sres button:last-child{border-bottom:0}
+.sres button:hover,.sres button:focus-visible{background:var(--raise);outline:0}
+.sres svg{width:18px;height:18px;flex:none;color:var(--acc);margin-top:2px}
+.sres b{display:block;font-size:15px;line-height:1.3}
+.sres small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+.sres .em{padding:14px;font-size:14px;color:var(--mute)}
+.mapw{position:relative;isolation:isolate;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--raise)}
+#map{height:clamp(260px,42vh,380px);cursor:crosshair;background:#dfe3e8}
+.mapBlk{position:absolute;inset:0;z-index:500;display:grid;place-items:center;text-align:center;padding:20px;background:light-dark(rgba(245,246,248,.94),rgba(20,22,25,.94));font-size:14px;color:var(--mute)}
+.mapBlk b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.mapHint{position:absolute;left:10px;bottom:10px;z-index:450;background:rgba(14,16,19,.78);color:#fff;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:999px;pointer-events:none;max-width:calc(100% - 120px)}
+.mkI{background:none;border:0}
+@keyframes fl{from{background:color-mix(in srgb,var(--acc) 30%,transparent);border-color:var(--acc)}}
+.flash{animation:fl 1.2s ease-out}
+.leaflet-container{font-family:inherit}
+.leaflet-control-layers-toggle{width:36px!important;height:36px!important}
+.msg.warn{border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
+</style>
+<section class="panel">
+<div class="tabs" role="tablist">
+<button role="tab" id="t-loc" aria-selected="true" aria-controls="p-loc">Lokasi</button>
+<button role="tab" id="t-det" aria-selected="false" aria-controls="p-det">Detail</button>
+<button role="tab" id="t-sty" aria-selected="false" aria-controls="p-sty">Gaya</button>
+</div>
+<form id="f" autocomplete="off">
+
+<div class="pane" id="p-loc" role="tabpanel" aria-labelledby="t-loc">
+<div class="srch">
+<div class="sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+<input id="q" type="search" placeholder="Cari kota, tempat, atau alamat…" enterkeyhint="search" autocomplete="off" aria-label="Cari lokasi" aria-controls="sres">
+<button type="button" id="qBtn">Cari</button></div>
+<div class="sres hide" id="sres" role="listbox" aria-label="Hasil pencarian"></div>
+</div>
+<div class="tools">
+<button class="tool" type="button" id="gps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>GPS perangkat</button>
+<button class="tool" type="button" id="rev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><path d="M9 10h6"/></svg>Koordinat → alamat</button>
+<button class="tool" type="button" id="fwd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>Alamat → koordinat</button>
+</div>
+<div id="locMsg" class="msg warn hide"></div>
+<div class="mapw"><div id="map" role="application" aria-label="Peta: ketuk untuk memilih titik koordinat"></div>
+<div class="mapHint" id="mapHint">Ketuk peta untuk memilih titik</div>
+<div class="mapBlk hide" id="mapBlk"><div><b>Peta diblokir di tampilan ini</b>Tampilan aplikasi di dalam Claude tidak boleh memuat gambar peta. Buka file kamera-gps.html di Chrome atau Safari untuk memilih titik di peta. Koordinat tetap bisa diisi atau ditempel manual.</div></div></div>
+<label class="tg"><span>Isi alamat otomatis saat memilih titik<small>Termasuk nama jalan terdekat, dari OpenStreetMap. Butuh internet</small></span><input type="checkbox" id="autoAddr" checked></label>
+<label class="f">Nama tempat<input id="title" placeholder="Jayapura, Papua, Indonesia"></label>
+<label class="f">Alamat lengkap<textarea id="addr" placeholder="Jl. Ahmad Yani No. 10, Gurabesi, Jayapura Utara, Kota Jayapura, Papua 99111"></textarea></label>
+<div class="two">
+<label class="f">Latitude<input id="lat" inputmode="decimal" placeholder="-2.533400"></label>
+<label class="f">Longitude<input id="lng" inputmode="decimal" placeholder="140.717200"></label>
+</div>
+<div class="coordBox"><b id="coordPrev">Tempel koordinat Google Maps ke kolom Latitude, misalnya -2.5334, 140.7172</b><a id="gmap" href="https://www.google.com/maps" target="_blank" rel="noopener">Buka peta</a><button type="button" id="copyC">Salin</button></div>
+<label class="f">Ketinggian <em>meter, opsional</em><input id="alt" inputmode="decimal" placeholder="12"></label>
+</div>
+
+<div class="pane hide" id="p-det" role="tabpanel" aria-labelledby="t-det">
+<h3>Waktu pengambilan</h3>
+<div class="two">
+<label class="f">Tanggal &amp; jam<input id="dt" type="datetime-local"></label>
+<label class="f">Zona waktu<select id="tz">
+<option value="+07:00|WIB">WIB · UTC+7</option>
+<option value="+08:00|WITA">WITA · UTC+8</option>
+<option value="+09:00|WIT">WIT · UTC+9</option>
+<option value="+00:00|UTC">UTC</option>
+</select></label>
+</div>
+<button class="btn" type="button" id="now">Setel ke waktu sekarang</button>
+<h3>Identitas</h3>
+<label class="f">Perusahaan / proyek <em>opsional</em><input id="org" placeholder="PT Contoh Konstruksi · Proyek Jembatan Youtefa"></label>
+<label class="f">Catatan <em>opsional, mis. petugas atau nomor laporan</em><input id="noteTxt" placeholder="Inspeksi tahap 2 · Petugas: Andi"></label>
+<div class="two">
+<label class="btn" for="logoIn">Unggah logo</label>
+<button class="btn" type="button" id="logoDel" disabled>Hapus logo</button>
+</div>
+<p class="note" id="logoNote">Logo PNG transparan memberi hasil paling rapi.</p>
+</div>
+
+<style>
+.tpls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.tpls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tpl{cursor:pointer;display:grid;gap:8px;font-size:13px;font-weight:700;text-align:center}
+.tpl input{position:absolute;opacity:0;pointer-events:none}
+.tpl .sw{aspect-ratio:4/3;border-radius:12px;background:linear-gradient(160deg,#5d7286,#2b3640 60%,#1a2027);position:relative;overflow:hidden;border:2px solid transparent;transition:border-color .15s}
+.tpl input:checked~.sw{border-color:var(--acc)}
+.tpl input:focus-visible~.sw{outline:2px solid var(--acc);outline-offset:2px}
+.sw i{position:absolute;display:block}
+.k0{left:6%;right:6%;bottom:7%;height:42%;background:rgba(14,16,20,.82);border-radius:6px;border:1px solid rgba(255,255,255,.18)}
+.k0::before{content:"";position:absolute;left:5%;top:12%;width:26%;height:76%;border-radius:4px;background:linear-gradient(135deg,#e8e2d4 40%,#f2cd60 41% 47%,#e8e2d4 48%)}
+.k0::after{content:"";position:absolute;left:37%;top:14%;width:45%;height:10%;border-radius:2px;background:#fff;box-shadow:0 10px 0 -2px rgba(255,255,255,.45),-0px 22px 0 -3px rgba(255,255,255,.7),24px 22px 0 -3px rgba(255,255,255,.7)}
+.k1{left:8%;right:8%;bottom:8%;height:34%;background:rgba(10,12,16,.7);border-radius:6px}
+.k1::before{content:"";position:absolute;left:6%;top:15%;width:22%;height:70%;border-radius:4px;background:#d9d3c5}
+.k1::after{content:"";position:absolute;left:34%;top:22%;width:50%;height:8%;border-radius:3px;background:#fff;box-shadow:0 9px 0 rgba(255,255,255,.6),0 18px 0 rgba(255,255,255,.6)}
+.k2{right:8%;bottom:10%;width:46%;height:30%}
+.k2::before{content:"";position:absolute;right:0;top:0;width:60%;height:38%;border-radius:3px;background:#fff}
+.k2::after{content:"";position:absolute;right:0;top:52%;width:100%;height:9%;border-radius:3px;background:rgba(255,255,255,.7);box-shadow:0 8px 0 rgba(255,255,255,.55)}
+.k3{left:0;right:0;bottom:0;height:30%;background:rgba(8,9,11,.92);border-top:3px solid var(--acc)}
+.k3::after{content:"";position:absolute;left:8%;top:25%;width:60%;height:12%;border-radius:3px;background:#fff;box-shadow:0 10px 0 rgba(255,255,255,.5)}
+.ghead{display:flex;align-items:center;gap:10px}
+.ghead h3{flex:1}
+.ghead button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--raise);cursor:pointer;display:grid;place-items:center}
+.ghead svg{width:18px;height:18px}
+.gal{display:grid;grid-auto-flow:column;grid-auto-columns:46%;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;scrollbar-width:thin;overscroll-behavior-x:contain}
+@media(min-width:960px){.gal{grid-auto-columns:31.5%}}
+.tc{scroll-snap-align:start;display:grid;gap:7px;cursor:pointer;font-size:13px;font-weight:700;text-align:center}
+.tc input{position:absolute;opacity:0;pointer-events:none}
+.tc canvas{width:100%;aspect-ratio:4/3;object-fit:contain;background:#0b0c0e;border-radius:12px;border:2px solid transparent;display:block;transition:border-color .15s,box-shadow .15s}
+.tc input:checked~canvas{border-color:var(--acc);box-shadow:0 10px 22px -12px var(--acc)}
+.tc input:checked~span{color:var(--acc)}
+.tc input:focus-visible~canvas{outline:2px solid var(--acc);outline-offset:2px}
+.sws{display:flex;gap:10px;flex-wrap:wrap}
+.sws label{cursor:pointer}
+.sws input{position:absolute;opacity:0;pointer-events:none}
+.sws span{display:block;width:40px;height:40px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 2px var(--line)}
+.sws input:checked+span{box-shadow:0 0 0 2px var(--ink)}
+.sws input:focus-visible+span{outline:2px solid var(--acc);outline-offset:3px}
+.seg{display:flex;padding:4px;gap:4px;border-radius:12px;background:var(--raise);border:1px solid var(--line)}
+.seg label{flex:1;text-align:center;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;padding:9px 6px;font-size:14px;font-weight:700;border-radius:9px;color:var(--mute)}
+.seg input:checked+span{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.seg input:focus-visible+span{outline:2px solid var(--acc)}
+.msty{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.msty label{display:grid;gap:6px;justify-items:center;font-size:12.5px;font-weight:700;cursor:pointer;text-align:center}
+.msty input{position:absolute;opacity:0;pointer-events:none}
+.mt{display:block;width:100%;aspect-ratio:1;border-radius:12px;border:2px solid var(--line);position:relative;overflow:hidden}
+.msty input:checked+.mt{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 30%,transparent)}
+.msty input:focus-visible+.mt{outline:2px solid var(--acc);outline-offset:2px}
+.mt.road{background:linear-gradient(115deg,transparent 44%,#f2cd60 45% 53%,transparent 54%),repeating-linear-gradient(0deg,transparent 0 14px,#fff 14px 18px),repeating-linear-gradient(90deg,#ebe6da 0 14px,#fff 14px 18px)}
+.mt.sat{background:radial-gradient(circle at 30% 30%,#6f8f4e 0 18%,transparent 19%),radial-gradient(circle at 72% 64%,#8a7b5a 0 22%,transparent 23%),linear-gradient(135deg,#3f5d33,#5a6f3c 45%,#2f4a5c 46%,#284255)}
+.mt.hyb{background:linear-gradient(115deg,transparent 46%,rgba(255,255,255,.85) 47% 50%,transparent 51%),radial-gradient(circle at 30% 30%,#6f8f4e 0 18%,transparent 19%),linear-gradient(135deg,#3f5d33,#5a6f3c 45%,#2f4a5c 46%,#284255)}
+.mt.hyb::after{content:"Aa";position:absolute;left:18%;top:58%;color:#fff;font-weight:800;font-size:12px;text-shadow:0 1px 2px #000}
+.mt.ill{background:linear-gradient(160deg,#ebe6da 60%,#a9cdec 61% 70%,#ebe6da 71%)}
+.mt.ill::after{content:"";position:absolute;left:40%;top:30%;width:20%;height:20%;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--acc)}
+.mt.off{background:repeating-linear-gradient(45deg,var(--raise) 0 6px,var(--line) 6px 8px)}
+.mprev{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:14px;align-items:center}
+.mprev canvas{width:100%;aspect-ratio:1;border-radius:14px;background:var(--raise);display:block}
+.mpside{display:grid;gap:10px}
+@media(max-width:420px){.msty{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.grp{display:grid;gap:6px;font-size:13.5px;font-weight:600}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font-size:14.5px;font-weight:600;cursor:pointer}
+.tg input{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .2s}
+.tg input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.tg input:checked{background:var(--acc)}
+.tg input:checked::after{transform:translateX(18px)}
+.tg small{display:block;font-weight:500;color:var(--mute);font-size:12.5px}
+</style>
+<div class="pane hide" id="p-sty" role="tabpanel" aria-labelledby="t-sty">
+<div class="ghead"><h3 id="gcount">Template stempel</h3>
+<button type="button" id="gPrev" aria-label="Template sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 6-6 6 6 6"/></svg></button>
+<button type="button" id="gNext" aria-label="Template berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 6 6 6-6 6"/></svg></button></div>
+<div class="gal" id="tgal" role="radiogroup" aria-labelledby="gcount"></div>
+<h3>Warna aksen</h3>
+<div class="sws" id="sws"></div>
+<div class="two">
+<div class="grp">Posisi<div class="seg"><label><input type="radio" name="pos" value="b" checked><span>Bawah</span></label><label><input type="radio" name="pos" value="t"><span>Atas</span></label></div></div>
+<div class="grp">Latar<div class="seg"><label><input type="radio" name="th" value="d" checked><span>Gelap</span></label><label><input type="radio" name="th" value="l"><span>Terang</span></label><label><input type="radio" name="th" value="g"><span>Kaca</span></label></div></div>
+</div>
+<div class="two">
+<label class="f">Huruf<select id="fontSel"><option value="jakarta">Plus Jakarta Sans</option><option value="montserrat">Montserrat</option><option value="poppins">Poppins</option><option value="oswald">Oswald (ramping)</option><option value="playfair">Playfair (elegan)</option><option value="mono">Roboto Mono (teknis)</option></select></label>
+<label class="f">Ukuran teks<select id="size"><option value="2.4">Kecil</option><option value="3" selected>Sedang</option><option value="3.8">Besar</option></select></label>
+</div>
+<div class="two">
+<label class="f">Format koordinat<select id="fmt"><option value="dd">Desimal</option><option value="dms">Derajat-menit-detik</option></select></label>
+<span></span>
+</div>
+<h3>Peta di foto</h3>
+<div class="msty">
+<label><input type="radio" name="msty" value="road" checked><span class="mt road"></span>Jalan</label>
+<label><input type="radio" name="msty" value="sat"><span class="mt sat"></span>Satelit</label>
+<label><input type="radio" name="msty" value="hyb"><span class="mt hyb"></span>Hibrid</label>
+<label><input type="radio" name="msty" value="ill"><span class="mt ill"></span>Ilustrasi</label>
+<label><input type="radio" name="msty" value="off"><span class="mt off"></span>Tanpa</label>
+</div>
+<div class="mprev"><canvas id="mapPrev" width="480" height="480" aria-label="Pratinjau peta di stempel"></canvas>
+<div class="mpside"><label class="f">Zoom peta<select id="mapZ"><option value="18">Sangat dekat</option><option value="16" selected>Dekat</option><option value="14">Sedang</option><option value="12">Jauh</option></select></label>
+<p class="note" id="mapNote">Peta asli diambil dari Esri sesuai koordinat. Butuh internet.</p></div></div>
+<label class="tg"><span>Koordinat di pojok foto<small>Lencana pin + angka koordinat, di sisi berlawanan dengan stempel</small></span><input type="checkbox" id="showBadge" checked></label>
+<label class="tg"><span>Tulisan sumber peta di foto<small>Mis. "Esri, Maxar" di pojok peta</small></span><input type="checkbox" id="showAttr"></label>
+<label class="tg"><span>Tampilkan ketinggian</span><input type="checkbox" id="showAlt"></label>
+<label class="tg"><span>Tampilkan logo<small>Jika logo sudah diunggah di tab Detail</small></span><input type="checkbox" id="showLogo" checked></label>
+</div>
+</form>
+</section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;z-index:9}
+.ov .box{background:var(--panel);border-radius:20px;padding:20px;max-width:560px;width:100%;display:grid;gap:14px;max-height:92vh;overflow:auto}
+.ov h2{font-size:24px;font-weight:800}
+.ov img{width:100%;border-radius:12px}
+</style>
+<div class="ov hide" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovT">
+<div class="box">
+<h2 id="ovT">Foto siap disimpan</h2>
+<p class="note">Jika unduhan tidak berjalan otomatis, tekan lama gambar lalu pilih "Simpan gambar".</p>
+<img id="ovImg" alt="Hasil foto dengan stempel lokasi">
+<button class="btn dark" type="button" id="ovClose">Selesai</button>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv');let ctx=cv.getContext('2d');
+let img=null,dl=null,exifFound=null,logo=null,logoURL='',map=null,mk=null,tileOk=false,tileErr=0;
+const ACC=[['#ff3b30','Merah'],['#ff375f','Merah muda'],['#ff9f0a','Oranye'],['#e0b44c','Emas'],['#30d158','Hijau'],['#00c7be','Toska'],['#64d2ff','Biru langit'],['#0a84ff','Biru'],['#bf5af2','Ungu'],['#ffffff','Putih']];
+const TPLS=[['profesional','Profesional'],['timemark','Timemark'],['survei','Survei'],['sorotan','Sorotan'],['sudut','Kartu sudut'],['bingkai','Bingkai'],['elegan','Elegan'],['pita','Pita berita'],['klasik','Klasik'],['laporan','Laporan'],['minimal','Minimal']];
+$('tgal').innerHTML=TPLS.map(([k,n],i)=>`<label class="tc"><input type="radio" name="tpl" value="${k}"${i?'':' checked'}><canvas width="320" height="240" data-t="${k}" aria-hidden="true"></canvas><span>${n}</span></label>`).join('');
+$('gcount').textContent=`Template stempel · ${TPLS.length} gaya`;
+['gPrev','gNext'].forEach((id,i)=>$(id).addEventListener('click',()=>{const g=$('tgal');g.scrollBy({left:(i?1:-1)*g.clientWidth*.9,behavior:'smooth'})}));
+$('sws').innerHTML=ACC.map(([c,n],i)=>`<label title="${n}"><input type="radio" name="acc" value="${c}"${i?'':' checked'} aria-label="${n}"><span style="background:${c}"></span></label>`).join('');
+const F=['title','addr','lat','lng','alt','tz','org','noteTxt','size','fmt','mapZ','fontSel'];
+const R=['pos','th','tpl','acc','msty'],C=['showAlt','showLogo','autoAddr','showBadge','showAttr'];
+
+/* tabs */
+const tabs=['loc','det','sty'];
+function tab(k){tabs.forEach(t=>{$('t-'+t).setAttribute('aria-selected',t===k);$('p-'+t).classList.toggle('hide',t!==k)});if(k==='loc'&&map)setTimeout(()=>map.invalidateSize(),0)}
+tabs.forEach((t,i)=>{$('t-'+t).addEventListener('click',()=>tab(t));$('t-'+t).addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=tabs[(i+(e.key==='ArrowRight'?1:2))%3];tab(n);$('t-'+n).focus()}})});
+
+/* simpan isian */
+function val(n){const r=document.querySelector(`input[name=${n}]:checked`);return r?r.value:''}
+function setVal(n,v){const r=document.querySelector(`input[name=${n}][value="${v}"]`);if(r)r.checked=true}
+function store(){try{const o={};F.forEach(k=>o[k]=$(k).value);R.forEach(k=>o[k]=val(k));C.forEach(k=>o[k]=$(k).checked);localStorage.setItem('kgps',JSON.stringify(o))}catch(e){}}
+function restore(){try{const o=JSON.parse(localStorage.getItem('kgps')||'null');if(o){F.forEach(k=>{if(o[k]!=null)$(k).value=o[k]});R.forEach(k=>o[k]&&setVal(k,o[k]));C.forEach(k=>{if(typeof o[k]==='boolean')$(k).checked=o[k]})}
+ const lg=localStorage.getItem('kgps-logo');if(lg)setLogo(lg)}catch(e){}}
+
+/* waktu */
+const pad=n=>String(n).padStart(2,'0');
+function localDT(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`}
+function setNow(){$('dt').value=localDT(new Date());const off=-new Date().getTimezoneOffset()/60;const m={7:'+07:00|WIB',8:'+08:00|WITA',9:'+09:00|WIT',0:'+00:00|UTC'}[off];if(m)$('tz').value=m}
+function parseDT(){const m=$('dt').value.match(/(\d+)-(\d+)-(\d+)T(\d+):(\d+)/);return m?{y:+m[1],mo:+m[2],d:+m[3],h:+m[4],mi:+m[5]}:null}
+const tzName=()=>$('tz').value.split('|')[1];
+function dayName(p){return new Date(p.y,p.mo-1,p.d).toLocaleDateString('id-ID',{weekday:'long'})}
+function monthName(p){return new Date(p.y,p.mo-1,p.d).toLocaleDateString('id-ID',{month:'long'})}
+function dateLine(){const p=parseDT();return p?`${dayName(p)}, ${p.d} ${monthName(p)} ${p.y} · ${pad(p.h)}:${pad(p.mi)} ${tzName()}`:''}
+
+/* koordinat */
+function num(id){const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)?v:null}
+function coords(){const la=num('lat'),lo=num('lng');return la==null||lo==null||Math.abs(la)>90||Math.abs(lo)>180?null:{lat:la,lng:lo}}
+function dms(v,p,n){const a=Math.abs(v),d=Math.floor(a),m=Math.floor((a-d)*60),s=((a-d)*60-m)*60;return `${d}°${pad(m)}'${s.toFixed(1).padStart(4,'0')}"${v<0?n:p}`}
+function coordText(c){return !c?'':$('fmt').value==='dms'?`${dms(c.lat,'N','S')}   ${dms(c.lng,'E','W')}`:`Lat ${c.lat.toFixed(6)}°   Long ${c.lng.toFixed(6)}°`}
+$('lat').addEventListener('input',e=>{const m=e.target.value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/);if(m){$('lat').value=m[1];$('lng').value=m[2]}});
+$('copyC').addEventListener('click',async()=>{const c=coords();if(!c)return;try{await navigator.clipboard.writeText(`${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`);$('copyC').textContent='Tersalin'}catch(e){$('copyC').textContent='Gagal'}setTimeout(()=>$('copyC').textContent='Salin',1500)});
+
+/* logo */
+function setLogo(src){const im=new Image();im.onload=()=>{logo=im;logoURL=src;$('logoDel').disabled=false;$('logoNote').textContent='Logo terpasang.';render()};im.src=src}
+$('logoIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const k=Math.min(1,320/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/png');try{localStorage.setItem('kgps-logo',d)}catch(e){}setLogo(d);$('showLogo').checked=true;store()};im.src=u});
+$('logoDel').addEventListener('click',()=>{logo=null;logoURL='';$('logoDel').disabled=true;$('logoNote').textContent='Logo PNG transparan memberi hasil paling rapi.';try{localStorage.removeItem('kgps-logo')}catch(e){}render()});
+
+/* foto */
+function loadFile(file){if(!file)return;const im=new Image();
+ im.onload=()=>{img=im;$('empty').classList.add('hide');cv.classList.remove('hide');$('dock').classList.remove('hide');document.querySelectorAll('.br').forEach(b=>b.classList.add('hide'));render()};
+ im.onerror=()=>msg($('exifMsg'),'Foto tidak bisa dibuka. Coba format JPEG atau PNG.');im.src=URL.createObjectURL(file);
+ file.arrayBuffer().then(b=>{exifFound=readExif(b);const x=$('exifMsg');
+  if(exifFound&&(exifFound.lat!=null||exifFound.date)){x.className='msg';x.textContent='';const s=document.createElement('span');
+   s.textContent='Foto ini sudah menyimpan '+[exifFound.lat!=null?`lokasi ${exifFound.lat.toFixed(5)}, ${exifFound.lng.toFixed(5)}`:'',exifFound.date?`waktu ${exifFound.date}`:''].filter(Boolean).join(' dan ')+'.';
+   const b2=document.createElement('button');b2.type='button';b2.textContent='Pakai data foto';b2.onclick=useExif;x.append(s,b2)}else x.className='msg hide'}).catch(()=>{})}
+function useExif(){const e=exifFound;if(!e)return;if(e.lat!=null){$('lat').value=e.lat.toFixed(6);$('lng').value=e.lng.toFixed(6)}if(e.alt!=null)$('alt').value=Math.round(e.alt);
+ const m=e.date&&e.date.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/);if(m)$('dt').value=`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`;$('exifMsg').className='msg hide';update()}
+['cam','gal'].forEach(id=>$(id).addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''}));
+$('vf').addEventListener('dragover',e=>e.preventDefault());$('vf').addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});
+
+/* ---------- gambar ---------- */
+const FONTS={jakarta:'"Plus Jakarta Sans"',montserrat:'"Montserrat"',poppins:'"Poppins"',oswald:'"Oswald"',playfair:'"Playfair Display"',mono:'"Roboto Mono"'};
+const font=(w,sz)=>`${w} ${sz}px ${FONTS[$('fontSel').value]||FONTS.jakarta}, "Plus Jakarta Sans", Arial, sans-serif`;
+function wrap(c,text,maxW,maxL){const out=[];for(const para of String(text).split('\n')){let line='';for(const w of para.split(/\s+/).filter(Boolean)){const t=line?line+' '+w:w;if(c.measureText(t).width<=maxW)line=t;else{if(line)out.push(line);line=w;while(c.measureText(line).width>maxW&&line.length>1){let k=line.length;while(k>1&&c.measureText(line.slice(0,k)).width>maxW)k--;out.push(line.slice(0,k));line=line.slice(k)}}}if(line)out.push(line)}
+ if(out.length>maxL){out.length=maxL;let l=out[maxL-1];while(l&&c.measureText(l+'…').width>maxW)l=l.slice(0,-1);out[maxL-1]=l+'…'}return out}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function pinAt(c,cx,cy,pr,col){c.fillStyle='rgba(0,0,0,.28)';c.beginPath();c.ellipse(cx,cy+pr*.12,pr*.6,pr*.2,0,0,Math.PI*2);c.fill();
+ c.fillStyle=col;c.beginPath();c.arc(cx,cy-pr*1.6,pr,Math.PI*.82,Math.PI*.18);c.lineTo(cx,cy);c.closePath();c.fill();c.fillStyle='#fff';c.beginPath();c.arc(cx,cy-pr*1.6,pr*.42,0,Math.PI*2);c.fill()}
+/* peta asli dari ubin Esri (CORS), digambar ke kanvas */
+const MAPC={};const mapSt=()=>val('msty')||'road';
+function tileImg(u){return new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';const t=setTimeout(()=>no(),10000);im.onload=()=>{clearTimeout(t);ok(im)};im.onerror=()=>{clearTimeout(t);no()};im.src=u})}
+async function buildMap(st,z,co){const zf=Math.min(19,z+1),ts=256,n=2**zf,C=768,H=C/2;
+ const lr=co.lat*Math.PI/180,px=(co.lng+180)/360*n*ts,py=(1-Math.log(Math.tan(lr)+1/Math.cos(lr))/Math.PI)/2*n*ts;
+ const cv=document.createElement('canvas');cv.width=cv.height=C;const g=cv.getContext('2d');g.fillStyle='#e9e5dc';g.fillRect(0,0,C,C);const jobs=[];
+ const SV='https://server.arcgisonline.com/ArcGIS/rest/services/',LY={road:['World_Street_Map'],sat:['World_Imagery'],hyb:['World_Imagery','Reference/World_Boundaries_and_Places']}[st];
+ for(const [li,ly] of LY.entries()){const jobs=[];
+ for(let ty=Math.floor((py-H)/ts);ty<=Math.floor((py+H-1)/ts);ty++)for(let tx=Math.floor((px-H)/ts);tx<=Math.floor((px+H-1)/ts);tx++){if(ty<0||ty>=n)continue;const x=((tx%n)+n)%n;
+  const job=tileImg(`${SV}${ly}/MapServer/tile/${zf}/${ty}/${x}`).then(im=>g.drawImage(im,tx*ts-(px-H),ty*ts-(py-H),ts,ts));jobs.push(li?job.catch(()=>{}):job)}
+ await Promise.all(jobs)}
+ return cv}
+function mapKey(co){return co?`${mapSt()}|${$('mapZ').value}|${co.lat.toFixed(5)}|${co.lng.toFixed(5)}`:''}
+function getMap(co){const st=mapSt();if(!co||!['road','sat','hyb'].includes(st))return null;const k=mapKey(co);let e=MAPC[k];
+ if(!e){e=MAPC[k]={};e.p=buildMap(st,+$('mapZ').value,co).then(c=>{e.c=c;$('mapNote').textContent='Peta asli terpasang sesuai koordinat.';render()}).catch(()=>{e.f=true;$('mapNote').textContent='Peta asli tidak bisa dimuat di sini (di dalam Claude memang diblokir, atau tidak ada internet), jadi stempel memakai ilustrasi. Buka file aplikasi di Chrome atau Safari.';render()})}
+ return e.c||null}
+async function mapReady(){const co=coords(),e=MAPC[mapKey(co)];if(e&&e.p&&!e.c&&!e.f)await Promise.race([e.p,new Promise(r=>setTimeout(r,8000))])}
+function drawMapR(c,x,y,w,h,co,acc,rad){const real=getMap(co),col=acc==='#ffffff'?'#ff3b30':acc,S=Math.max(w,h),m=Math.min(w,h);rad=rad==null?m*.1:rad;
+ c.save();rr(c,x,y,w,h,rad);c.clip();
+ if(real){c.drawImage(real,x+w/2-S/2,y+h/2-S/2,S,S);
+  if($('showAttr').checked){const at=mapSt()==='road'?'Esri, HERE, Garmin':'Esri, Maxar';c.font=font(600,m*.052);const aw=c.measureText(at).width;c.fillStyle='rgba(255,255,255,.78)';c.fillRect(x+w-aw-m*.05,y+h-m*.075,aw+m*.05,m*.075);c.fillStyle='#333';c.textBaseline='middle';c.fillText(at,x+w-aw-m*.025,y+h-m*.0375);c.textBaseline='top'}}
+ else drawIll(c,x+w/2-S/2,y+h/2-S/2,S,co,col);
+ c.restore();if(real)pinAt(c,x+w/2,y+h/2,m*.085,col);
+ c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=Math.max(1.5,m*.016);rr(c,x,y,w,h,rad);c.stroke()}
+function drawMap(c,x,y,s,co,acc){drawMapR(c,x,y,s,s,co,acc)}
+function drawIll(c,x,y,s,co,col){const r=rng(co?Math.round(co.lat*1e4)*31+Math.round(co.lng*1e4):7),rad=s*.1;c.save();rr(c,x,y,s,s,rad);c.clip();
+ c.fillStyle='#ebe6da';c.fillRect(x,y,s,s);c.fillStyle='#cfe3c1';for(let i=0;i<2;i++)c.fillRect(x+r()*s*.7,y+r()*s*.7,s*(.2+r()*.25),s*(.15+r()*.2));
+ c.strokeStyle='#a9cdec';c.lineWidth=s*.09;c.beginPath();c.moveTo(x,y+s*(.2+r()*.6));c.bezierCurveTo(x+s*.35,y+s*r(),x+s*.65,y+s*r(),x+s,y+s*(.2+r()*.6));c.stroke();
+ c.translate(x+s/2,y+s/2);c.rotate((r()-.5)*.9);
+ for(let i=-3;i<=3;i++){const o=i*s*.22+(r()-.5)*s*.08;c.strokeStyle='#fff';c.lineWidth=s*.045;c.beginPath();c.moveTo(-s,o);c.lineTo(s,o);c.stroke();c.beginPath();c.moveTo(o,-s);c.lineTo(o,s);c.stroke()}
+ c.strokeStyle='#f2cd60';c.lineWidth=s*.08;c.beginPath();c.moveTo(-s,s*.06);c.lineTo(s,-s*.1);c.stroke();c.restore();
+ pinAt(c,x+s/2,y+s*.58,s*.13,col);
+ c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=Math.max(2,s*.02);rr(c,x,y,s,s,rad);c.stroke()}
+function drawLogo(c,x,y,maxW,maxH){if(!logo)return 0;const k=Math.min(maxW/logo.width,maxH/logo.height),w=logo.width*k,h=logo.height*k;c.drawImage(logo,x,y+(maxH-h)/2,w,h);return w}
+
+function S(){const co=coords(),alt=num('alt');return{co,title:$('title').value.trim(),addr:$('addr').value.trim(),org:$('org').value.trim(),note:$('noteTxt').value.trim(),
+ coord:coordText(co),alt:$('showAlt').checked&&alt!=null?`Alt ${alt} m`:'',date:dateLine(),p:parseDT(),map:mapSt()!=='off',logo:$('showLogo').checked&&logo,
+ dark:val('th')!=='l',glass:val('th')==='g',top:val('pos')==='t',acc:val('acc')||'#ff3b30'}}
+
+function render(){drawPrev();thumbs();if(!img)return;compose(cv,img,4096,val('tpl'))}
+function compose(cnv,src,maxD,name){const W=src.naturalWidth||src.width,H=src.naturalHeight||src.height,k=Math.min(1,maxD/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k);
+ const u=Math.min(w,h)/100,fs=u*parseFloat($('size').value),s=S(),T=TPL[name]||TPL.profesional,prev=ctx;ctx=cnv.getContext('2d');
+ try{const fr=T.frame?T.frame(w,h,u,fs,s):null;cnv.width=w+(fr?fr.l+fr.r:0);cnv.height=h+(fr?fr.t+fr.b:0);ctx.textBaseline='top';
+  if(fr){ctx.fillStyle=fr.bg;ctx.fillRect(0,0,cnv.width,cnv.height);ctx.drawImage(src,fr.l,fr.t,w,h);T.draw(cnv.width,cnv.height,u,fs,s,{x:fr.l,y:fr.t,w,h},fr)}
+  else{ctx.drawImage(src,0,0,w,h);T.draw(w,h,u,fs,s)}
+  if($('showBadge').checked&&!T.noBadge){ctx.save();if(fr)ctx.translate(fr.l,fr.t);badge(w,h,u,fs,s);ctx.restore()}}finally{ctx=prev}}
+let sample=null,thT=0;
+function sampleImg(){if(sample)return sample;const c=document.createElement('canvas');c.width=1200;c.height=900;const g=c.getContext('2d');
+ const gr=g.createLinearGradient(0,0,0,900);gr.addColorStop(0,'#5d84ad');gr.addColorStop(.52,'#e2ad83');gr.addColorStop(.53,'#41603d');gr.addColorStop(1,'#22341c');g.fillStyle=gr;g.fillRect(0,0,1200,900);
+ g.fillStyle='#2e4934';g.beginPath();g.moveTo(0,560);for(let x=0;x<=1200;x+=40)g.lineTo(x,480-Math.sin(x/170)*60-Math.cos(x/90)*22);g.lineTo(1200,900);g.lineTo(0,900);g.fill();
+ g.fillStyle='#77756e';g.beginPath();g.moveTo(470,900);g.lineTo(640,540);g.lineTo(668,540);g.lineTo(930,900);g.fill();return sample=c}
+function thumbs(){clearTimeout(thT);thT=setTimeout(()=>{const src=img||sampleImg(),off=document.createElement('canvas');
+ document.querySelectorAll('.tc canvas').forEach(c=>{try{compose(off,src,640,c.dataset.t);const k=Math.min(1,480/Math.max(off.width,off.height));c.width=Math.round(off.width*k);c.height=Math.round(off.height*k);c.getContext('2d').drawImage(off,0,0,c.width,c.height)}catch(e){}})},250)}
+function drawPrev(){const c=$('mapPrev');if(!c)return;const g=c.getContext('2d'),S=c.width,co=coords(),st=mapSt();g.clearRect(0,0,S,S);g.textBaseline='top';
+ const msg=t=>{g.fillStyle=getComputedStyle(document.body).color;g.globalAlpha=.6;g.font=font(600,S*.07);g.textAlign='center';wrap(g,t,S*.8,3).forEach((l,i)=>g.fillText(l,S/2,S*.4+i*S*.09));g.globalAlpha=1;g.textAlign='left'};
+ if(st==='off')return msg('Tanpa peta di stempel');if(!co)return msg('Isi koordinat untuk melihat peta');
+ const e=MAPC[mapKey(co)];drawMap(g,0,0,S,co,val('acc')||'#ff3b30');if(['road','sat','hyb'].includes(st)&&e&&!e.c&&!e.f){g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,S*.84,S,S*.16);g.fillStyle='#fff';g.font=font(700,S*.06);g.fillText('Memuat peta…',S*.06,S*.88)}}
+function badge(w,h,u,fs,s){const co=s.co;if(!co)return;
+ const t=$('fmt').value==='dms'?`${dms(co.lat,'N','S')}  ${dms(co.lng,'E','W')}`:`${co.lat.toFixed(6)}, ${co.lng.toFixed(6)}`;
+ const sz=fs*1.02,m=u*2.4;ctx.font=font(700,sz);const tw=ctx.measureText(t).width,ph=sz*2.15,pr=sz*.36,pw=tw+sz*2.75,x=w-m-pw,y=s.top?h-m-ph:m;
+ panel(x,y,pw,ph,ph/2,s);
+ pinAt(ctx,x+sz*1.2,y+ph/2+pr*1.05,pr,s.acc==='#ffffff'?'#ff3b30':s.acc);
+ ctx.fillStyle=s.dark?'#fff':'#0e1013';ctx.font=font(700,sz);ctx.textBaseline='middle';ctx.fillText(t,x+sz*2.05,y+ph/2+sz*.04);ctx.textBaseline='top'}
+
+/* ---------- perangkat gaya ---------- */
+const pinCol=s=>s.acc==='#ffffff'?'#ff3b30':s.acc;
+const onAcc=a=>['#e0b44c','#30d158','#ffffff','#64d2ff','#00c7be','#ff9f0a'].includes(a)?'#111':'#fff';
+const accTxt=s=>s.acc==='#ffffff'&&!s.dark?'#0e1013':s.acc;
+function pal(d){return{ink:d?'#fff':'#0e1013',sub:d?'rgba(255,255,255,.76)':'rgba(14,16,19,.68)',lab:d?'rgba(255,255,255,.55)':'rgba(14,16,19,.5)',line:d?'rgba(255,255,255,.16)':'rgba(0,0,0,.1)',chip:d?'rgba(255,255,255,.11)':'rgba(0,0,0,.06)'}}
+function shortC(co){return $('fmt').value==='dms'?`${dms(co.lat,'N','S')}  ${dms(co.lng,'E','W')}`:`${co.lat.toFixed(6)}, ${co.lng.toFixed(6)}`}
+function lines(t,wt,sz,wd,max){if(!t)return[];ctx.font=font(wt,sz);return wrap(ctx,t,wd,max)}
+function txt(t,x,y,wt,sz,col){ctx.font=font(wt,sz);ctx.fillStyle=col;ctx.fillText(t,x,y)}
+function fit(t,wd){if(ctx.measureText(t).width<=wd)return t;while(t.length>1&&ctx.measureText(t+'…').width>wd)t=t.slice(0,-1);return t+'…'}
+function frost(x,y,w,h,r){const T=ctx.getTransform(),c=ctx.canvas,sx=Math.max(0,x*T.a+T.e),sy=Math.max(0,y*T.d+T.f),sw=Math.min(c.width-sx,w*T.a),sh=Math.min(c.height-sy,h*T.d);if(sw<2||sh<2)return;
+ const a=document.createElement('canvas');a.width=Math.max(1,Math.round(sw/6));a.height=Math.max(1,Math.round(sh/6));const ag=a.getContext('2d');ag.drawImage(c,sx,sy,sw,sh,0,0,a.width,a.height);
+ const b=document.createElement('canvas');b.width=Math.max(1,Math.round(a.width/5));b.height=Math.max(1,Math.round(a.height/5));const bg=b.getContext('2d');bg.imageSmoothingQuality='high';bg.drawImage(a,0,0,b.width,b.height);
+ ag.imageSmoothingQuality='high';ag.clearRect(0,0,a.width,a.height);ag.drawImage(b,0,0,a.width,a.height);
+ ctx.save();rr(ctx,x,y,w,h,r);ctx.clip();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(a,x,y,w,h);ctx.restore()}
+function panel(x,y,w,h,r,s,sh=true){const m=Math.min(w,h);
+ if(s.glass){frost(x,y,w,h,r);ctx.fillStyle='rgba(16,18,22,.36)';rr(ctx,x,y,w,h,r);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.32)';ctx.lineWidth=Math.max(1,m*.012);rr(ctx,x,y,w,h,r);ctx.stroke();return}
+ ctx.save();if(sh){ctx.shadowColor='rgba(0,0,0,.38)';ctx.shadowBlur=m*.12;ctx.shadowOffsetY=m*.02}
+ ctx.fillStyle=s.dark?'rgba(13,15,19,.82)':'rgba(255,255,255,.94)';rr(ctx,x,y,w,h,r);ctx.fill();ctx.restore();
+ ctx.strokeStyle=s.dark?'rgba(255,255,255,.13)':'rgba(0,0,0,.08)';ctx.lineWidth=Math.max(1,m*.008);rr(ctx,x,y,w,h,r);ctx.stroke()}
+
+/* Timemark: blok jam berwarna + panel info + peta */
+function timemark(w,h,u,fs,s){const m=u*2.6,P=pal(s.dark),p=s.p,gap=fs*.35,pd=fs*.85,tb=fs*7.2,ms=s.map?fs*6.4:0;
+ const rw=Math.min(fs*28,w-m*2-tb-gap-(ms?ms+gap:0)),tw=rw-pd*2,L=[];const add=(t,wt,sz,max,col)=>lines(t,wt,sz,tw,max).forEach(x=>L.push({t:x,wt,sz,col}));
+ add(s.title,800,fs*1.12,2,P.ink);add(s.addr,500,fs*.82,3,P.sub);if(s.co)add(shortC(s.co)+(s.alt?'  ·  '+s.alt:''),700,fs*.82,1,P.ink);add([s.org,s.note].filter(Boolean).join(' · '),600,fs*.76,1,accTxt(s));
+ const th=L.reduce((a,l)=>a+l.sz*1.34,0),bh=Math.max(th+pd*2,fs*5.8),y=s.top?m:h-m-bh,A=pinCol(s),oi=onAcc(A);let x=m;
+ ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=fs;ctx.fillStyle=A;rr(ctx,x,y,tb,bh,fs*.55);ctx.fill();ctx.restore();ctx.textAlign='center';
+ if(p){const ts=`${pad(p.h)}:${pad(p.mi)}`;let big=fs*2.5;ctx.font=font(800,big);while(ctx.measureText(ts).width>tb-fs*.9){big*=.92;ctx.font=font(800,big)}
+  let ty=y+(bh-(big*1.08+fs*2.3))/2;txt(ts,x+tb/2,ty,800,big,oi);ty+=big*1.08;ctx.globalAlpha=.85;ctx.fillRect(x+tb*.32,ty,tb*.36,Math.max(1,fs*.08));ctx.globalAlpha=1;ty+=fs*.3;
+  txt(`${p.d} ${monthName(p).slice(0,3)} ${p.y}`,x+tb/2,ty,700,fs*.8,oi);txt(`${dayName(p)} · ${tzName()}`,x+tb/2,ty+fs*1.05,500,fs*.7,oi)}
+ else pinAt(ctx,x+tb/2,y+bh/2+fs*.9,fs*.8,oi);
+ ctx.textAlign='left';x+=tb+gap;panel(x,y,rw,bh,fs*.55,s);let ty=y+(bh-th)/2;L.forEach(l=>{txt(l.t,x+pd,ty,l.wt,l.sz,l.col);ty+=l.sz*1.34});
+ if(ms)drawMapR(ctx,x+rw+gap,y,ms,bh,s.co,s.acc,fs*.55)}
+
+/* Survei: tabel teknis dengan kepala berwarna */
+function survei(w,h,u,fs,s){const m=u*2.4,P=pal(s.dark),bw=w-m*2,pd=fs*.7,hh=fs*2.5,mw=s.map?Math.min(fs*9.5,bw*.3):0,lw=fs*6.4,vw=bw-lw-mw-pd*1.4,p=s.p,VS=fs*.82;
+ const rows=[['Lokasi',s.title,1,800],['Alamat',s.addr,3,500],['Koordinat',s.co?shortC(s.co):'',1,700],['Waktu',s.date,1,600],['Ketinggian',s.alt.replace('Alt ',''),1,600],['Catatan',s.note,2,500]].filter(r=>r[1]);
+ rows.forEach(r=>{r.L=lines(r[1],r[3],VS,vw,r[2]);r.h=Math.max(1,r.L.length)*VS*1.36+fs*.8});
+ const tb=Math.max(rows.reduce((a,r)=>a+r.h,0),mw?fs*6:fs*2),bh=hh+tb,y=s.top?m:h-m-bh,x=m,A=pinCol(s),oi=onAcc(A);
+ panel(x,y,bw,bh,fs*.5,s);ctx.save();rr(ctx,x,y,bw,bh,fs*.5);ctx.clip();ctx.fillStyle=A;ctx.fillRect(x,y,bw,hh);ctx.restore();
+ let hx=x+pd;if(s.logo)hx+=drawLogo(ctx,hx,y+hh*.18,fs*5,hh*.64)+fs*.5;ctx.textBaseline='middle';
+ const ref=p?`Ref. GPS-${p.y}${pad(p.mo)}${pad(p.d)}-${pad(p.h)}${pad(p.mi)}`:'';ctx.font=font(600,fs*.72);const rfw=ref?ctx.measureText(ref).width+pd:0;
+ ctx.font=font(800,fs*.9);txt(fit(s.org||'Dokumentasi lapangan',x+bw-pd-rfw-hx),hx,y+hh/2,800,fs*.9,oi);
+ if(ref){ctx.textAlign='right';txt(ref,x+bw-pd,y+hh/2,600,fs*.72,oi);ctx.textAlign='left'}ctx.textBaseline='top';
+ let ty=y+hh;rows.forEach((r,i)=>{if(i){ctx.fillStyle=P.line;ctx.fillRect(x,ty,bw-mw,Math.max(1,fs*.05))}
+  txt(r[0],x+pd,ty+fs*.46,600,fs*.7,P.lab);let vy=ty+fs*.4;r.L.forEach(t=>{txt(t,x+lw+pd*.5,vy,r[3],VS,r[0]==='Alamat'?P.sub:P.ink);vy+=VS*1.36});ty+=r.h});
+ ctx.fillStyle=P.line;ctx.fillRect(x+lw,y+hh,Math.max(1,fs*.05),tb);
+ if(mw){ctx.fillRect(x+bw-mw,y+hh,Math.max(1,fs*.05),tb);drawMapR(ctx,x+bw-mw+fs*.45,y+hh+fs*.45,mw-fs*.9,tb-fs*.9,s.co,s.acc,fs*.35)}}
+
+/* Sorotan: judul dalam pil berwarna, data sebagai chip, peta bundar */
+function sorotan(w,h,u,fs,s){const m=u*2.6,bw=w-m*2,pd=fs*.95,P=pal(s.dark),A=pinCol(s),oi=onAcc(A),ms=s.map?fs*7:0,tw=bw-pd*2-(ms?ms+pd:0);
+ const Ad=lines(s.addr,500,fs*.86,tw,3),chips=[],p=s.p,dm=$('fmt').value==='dms';
+ if(s.co)chips.push(['Lat',dm?dms(s.co.lat,'N','S'):s.co.lat.toFixed(6)],['Long',dm?dms(s.co.lng,'E','W'):s.co.lng.toFixed(6)]);
+ if(p)chips.push(['',`${p.d} ${monthName(p).slice(0,3)} ${p.y} · ${pad(p.h)}:${pad(p.mi)} ${tzName()}`]);if(s.alt)chips.push(['Alt',s.alt.replace('Alt ','')]);
+ const CS=fs*.78,ch=fs*1.75,cg=fs*.4;ctx.font=font(700,CS);let cx=0,cr=chips.length?1:0;
+ const pos=chips.map(c=>{const t=(c[0]?c[0]+' ':'')+c[1],cw=Math.min(tw,ctx.measureText(t).width+fs*1.3);if(cx&&cx+cw>tw){cx=0;cr++}const o={t,x:cx,r:cr-1,w:cw,lab:c[0]};cx+=cw+cg;return o});
+ const Fl=lines([s.org,s.note].filter(Boolean).join(' · '),600,fs*.78,tw,1);
+ const th=Ad.length*fs*.86*1.4+(cr?fs*.55+cr*(ch+cg)-cg:0)+(Fl.length?fs*.5+fs*.78*1.4:0);
+ const TS=fs*1.28,hh=TS*1.9,ttl=s.title?lines(s.title,800,TS,bw*.86-fs*1.8,1)[0]:'',top=ttl?hh*.45:0;
+ const bh=Math.max(th+pd*2+top,ms+pd*2),x=m,y=s.top?m+(ttl?hh*.55:0):h-m-bh;
+ panel(x,y,bw,bh,fs*.8,s);let ty=y+top+(bh-top-th)/2;
+ Ad.forEach(t=>{txt(t,x+pd,ty,500,fs*.86,P.sub);ty+=fs*.86*1.4});
+ if(cr){ty+=fs*.55;ctx.textBaseline='middle';pos.forEach(o=>{const X=x+pd+o.x,Y=ty+o.r*(ch+cg);ctx.fillStyle=P.chip;rr(ctx,X,Y,o.w,ch,ch/2);ctx.fill();
+   if(o.lab){txt(o.lab,X+fs*.65,Y+ch/2,600,CS,P.lab);const lw=ctx.measureText(o.lab+' ').width;txt(o.t.slice(o.lab.length+1),X+fs*.65+lw,Y+ch/2,700,CS,P.ink)}else txt(o.t,X+fs*.65,Y+ch/2,700,CS,P.ink)});
+  ctx.textBaseline='top';ty+=cr*(ch+cg)-cg}
+ if(Fl.length){ty+=fs*.5;txt(Fl[0],x+pd,ty,600,fs*.78,accTxt(s))}
+ if(ms){const mx=x+bw-pd-ms,my=y+top/2+(bh-ms)/2;drawMapR(ctx,mx,my,ms,ms,s.co,s.acc,ms/2);ctx.strokeStyle=A;ctx.lineWidth=fs*.22;ctx.beginPath();ctx.arc(mx+ms/2,my+ms/2,ms/2+fs*.11,0,Math.PI*2);ctx.stroke()}
+ if(ttl){ctx.font=font(800,TS);const pw=ctx.measureText(ttl).width+fs*1.8,py=y-hh*.55;ctx.save();ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=fs;ctx.fillStyle=A;rr(ctx,x+pd*.6,py,pw,hh,hh/2);ctx.fill();ctx.restore();
+  ctx.textBaseline='middle';txt(ttl,x+pd*.6+fs*.9,py+hh/2,800,TS,oi);ctx.textBaseline='top'}}
+
+/* Kartu sudut: kartu ringkas dengan peta lebar di atas */
+function sudut(w,h,u,fs,s){const m=u*2.6,cw=Math.min(w-m*2,Math.max(fs*17,w*.44)),pd=fs*.8,tw=cw-pd*2,P=pal(s.dark),mh=s.map?Math.round(cw*.52):0,lwid=s.logo&&!mh?fs*4.2:0;
+ const T=lines(s.title,800,fs*1.08,tw-(lwid?lwid+fs*.5:0),2),Ad=lines(s.addr,500,fs*.8,tw,3),Dl=lines([s.co?shortC(s.co):'',s.alt].filter(Boolean).join('  ·  '),700,fs*.8,tw,1),Tm=lines(s.date,500,fs*.76,tw,1),Fl=lines([s.org,s.note].filter(Boolean).join(' · '),600,fs*.74,tw,1);
+ const th=T.length*fs*1.08*1.28+(Ad.length?fs*.25+Ad.length*fs*.8*1.38:0)+(Dl.length||Tm.length?fs*.45:0)+Dl.length*fs*.8*1.4+Tm.length*fs*.76*1.4+(Fl.length?fs*.3+fs*.74*1.4:0);
+ const bh=(mh?mh+fs*.45:0)+th+pd*2,x=m,y=s.top?m:h-m-bh;panel(x,y,cw,bh,fs*.8,s);
+ if(mh){drawMapR(ctx,x+fs*.45,y+fs*.45,cw-fs*.9,mh,s.co,s.acc,fs*.55);if(s.logo){const lb=fs*4.4,lh=fs*1.8,k=Math.min(lb/logo.width,lh/logo.height);ctx.fillStyle='rgba(255,255,255,.92)';rr(ctx,x+fs*.9,y+fs*.9,logo.width*k+fs*.6,lh+fs*.5,fs*.4);ctx.fill();drawLogo(ctx,x+fs*1.2,y+fs*1.15,lb,lh)}}
+ else if(lwid)drawLogo(ctx,x+cw-pd-lwid,y+pd,lwid,fs*1.8);
+ let ty=y+(mh?mh+fs*.45:0)+pd;T.forEach(t=>{txt(t,x+pd,ty,800,fs*1.08,P.ink);ty+=fs*1.08*1.28});
+ if(Ad.length){ty+=fs*.25;Ad.forEach(t=>{txt(t,x+pd,ty,500,fs*.8,P.sub);ty+=fs*.8*1.38})}
+ if(Dl.length||Tm.length){ty+=fs*.2;ctx.fillStyle=pinCol(s);ctx.fillRect(x+pd,ty,fs*1.6,Math.max(2,fs*.12));ty+=fs*.25}
+ Dl.forEach(t=>{txt(t,x+pd,ty,700,fs*.8,P.ink);ty+=fs*.8*1.4});Tm.forEach(t=>{txt(t,x+pd,ty,500,fs*.76,P.sub);ty+=fs*.76*1.4});
+ if(Fl.length){ty+=fs*.3;txt(Fl[0],x+pd,ty,600,fs*.74,accTxt(s))}}
+
+/* Bingkai: foto diberi bingkai, info di bawah foto (ukuran file bertambah) */
+function bLay(w,fs,s){const d=s.dark&&!s.glass,P=pal(d),ms=s.map?fs*7.6:0,pd=fs*.9,lw=s.logo?fs*5:0,tw=w-(ms?ms+pd:0);
+ const T=lines(s.title,800,fs*1.25,tw-(lw?lw+pd:0),2),Ad=lines(s.addr,500,fs*.84,tw,3),co=s.co,p=s.p,dm=$('fmt').value==='dms',cells=[];
+ if(co)cells.push(['Latitude',dm?dms(co.lat,'N','S'):co.lat.toFixed(6)+'°'],['Longitude',dm?dms(co.lng,'E','W'):co.lng.toFixed(6)+'°']);
+ if(p)cells.push(['Tanggal',`${p.d} ${monthName(p).slice(0,3)} ${p.y}`],['Waktu',`${pad(p.h)}:${pad(p.mi)} ${tzName()}`]);if(s.alt)cells.push(['Ketinggian',s.alt.replace('Alt ','')]);
+ const cols=cells.length<2?1:Math.max(2,Math.min(cells.length,Math.floor(tw/(fs*6.9)))),rows=Math.ceil(cells.length/cols),Fl=lines([s.org,s.note].filter(Boolean).join('  ·  '),600,fs*.8,tw,1);
+ const th=T.length*fs*1.25*1.24+(Ad.length?fs*.3+Ad.length*fs*.84*1.4:0)+(cells.length?fs*1.1+rows*fs*2.2:0)+(Fl.length?fs*.4+fs*1.1:0);
+ return{d,P,ms,pd,lw,tw,T,Ad,cells,cols,rows,Fl,th,ih:Math.max(th,ms)}}
+function bFrame(w,h,u,fs,s){const L=bLay(w,fs,s),b=Math.round(u*2.6);return{l:b,r:b,t:b,b:Math.round(L.ih+b*2.2),bg:L.d?'#111317':'#ffffff',L}}
+function bingkai(W,H,u,fs,s,ph,fr){if(!ph)return profesional(W,H,u,fs,s);const L=fr.L,P=L.P,x0=ph.x,y0=ph.y+ph.h+fr.l*1.1,acc=L.d?pinCol(s):(s.acc==='#ffffff'?'#0e1013':s.acc);
+ if(L.ms)drawMapR(ctx,x0,y0+(L.ih-L.ms)/2,L.ms,L.ms,s.co,s.acc,fs*.5);
+ const tx=x0+(L.ms?L.ms+L.pd:0);if(L.lw)drawLogo(ctx,x0+ph.w-L.lw,y0,L.lw,fs*2.2);
+ let ty=y0+(L.ih-L.th)/2;L.T.forEach(t=>{txt(t,tx,ty,800,fs*1.25,P.ink);ty+=fs*1.25*1.24});
+ if(L.Ad.length){ty+=fs*.3;L.Ad.forEach(t=>{txt(t,tx,ty,500,fs*.84,P.sub);ty+=fs*.84*1.4})}
+ if(L.cells.length){ty+=fs*.45;ctx.fillStyle=P.line;ctx.fillRect(tx,ty,L.tw,Math.max(1,fs*.05));ty+=fs*.65;const cw=L.tw/L.cols;
+  L.cells.forEach(([l,v],i)=>{const cx=tx+(i%L.cols)*cw,cy=ty+Math.floor(i/L.cols)*fs*2.2;if(i%L.cols){ctx.fillStyle=P.line;ctx.fillRect(cx-fs*.55,cy+fs*.1,Math.max(1,fs*.05),fs*1.6)}
+   txt(l,cx,cy,600,fs*.66,P.lab);ctx.font=font(700,fs*.92);txt(fit(v,cw-fs*.9),cx,cy+fs*.88,700,fs*.92,P.ink)});ty+=L.rows*fs*2.2}
+ if(L.Fl.length){ty+=fs*.4;ctx.fillStyle=acc;ctx.beginPath();ctx.arc(tx+fs*.28,ty+fs*.42,fs*.24,0,Math.PI*2);ctx.fill();txt(L.Fl[0],tx+fs*.8,ty,600,fs*.8,acc)}}
+
+/* Elegan: teks rata tengah di atas gradasi sinematik */
+function elegan(w,h,u,fs,s){const P=pal(s.dark),A=pinCol(s),tw=Math.min(w*.84,fs*34),cx=w/2,m=u*4,p=s.p;
+ const T=lines(s.title,800,fs*1.55,tw,2),Ad=lines(s.addr,500,fs*.86,tw,3),Ml=lines([s.co?shortC(s.co):'',p?`${pad(p.h)}:${pad(p.mi)} ${tzName()} · ${p.d} ${monthName(p)} ${p.y}`:'',s.alt].filter(Boolean).join('   •   '),600,fs*.78,tw,2),Fl=lines([s.org,s.note].filter(Boolean).join(' · '),600,fs*.72,tw,1);
+ const pinH=fs*1.5,th=pinH+fs*.4+T.length*fs*1.55*1.18+(Ad.length?fs*.3+Ad.length*fs*.86*1.4:0)+fs*1.1+Ml.length*fs*.78*1.45+(Fl.length?fs*.35+fs*.72*1.4:0);
+ const sh=Math.min(h,th+m*2+fs*4),y0=s.top?0:h-sh,dk=s.dark;
+ if(s.glass)frost(0,y0,w,sh,0);
+ const g=ctx.createLinearGradient(0,s.top?0:h,0,s.top?sh:h-sh);g.addColorStop(0,dk?'rgba(0,0,0,.8)':'rgba(255,255,255,.92)');g.addColorStop(.6,dk?'rgba(0,0,0,.45)':'rgba(255,255,255,.55)');g.addColorStop(1,dk?'rgba(0,0,0,0)':'rgba(255,255,255,0)');
+ ctx.fillStyle=g;ctx.fillRect(0,y0,w,sh);let ty=s.top?m:h-m-th;ctx.textAlign='center';
+ pinAt(ctx,cx,ty+pinH,fs*.5,A);ty+=pinH+fs*.4;T.forEach(t=>{txt(t,cx,ty,800,fs*1.55,P.ink);ty+=fs*1.55*1.18});
+ if(Ad.length){ty+=fs*.3;Ad.forEach(t=>{txt(t,cx,ty,500,fs*.86,P.sub);ty+=fs*.86*1.4})}
+ ty+=fs*.45;ctx.fillStyle=A;ctx.fillRect(cx-fs*1.5,ty,fs*3,Math.max(2,fs*.12));ty+=fs*.65;
+ Ml.forEach(t=>{txt(t,cx,ty,600,fs*.78,P.ink);ty+=fs*.78*1.45});if(Fl.length){ty+=fs*.35;txt(Fl[0],cx,ty,600,fs*.72,accTxt(s))}ctx.textAlign='left'}
+
+/* Pita berita: pita tipis di atas & bawah foto */
+function pita(w,h,u,fs,s){const P=pal(s.dark),A=pinCol(s),pd=fs*.9,ht=fs*2.5,hb=fs*2.7,ln=Math.max(2,u*.35);
+ panel(0,0,w,ht,0,s,false);ctx.fillStyle=A;ctx.fillRect(0,ht-ln,w,ln);let lx=pd;if(s.logo)lx+=drawLogo(ctx,lx,ht*.16,fs*5,ht*.62-ln)+fs*.6;
+ ctx.textBaseline='middle';const left=s.org||s.title||'',right=s.date;ctx.font=font(600,fs*.78);const rw=right?ctx.measureText(right).width:0;
+ if(left){ctx.font=font(800,fs*.88);txt(fit(left,w-lx-rw-pd*3),lx,(ht-ln)/2,800,fs*.88,P.ink)}
+ if(right){ctx.textAlign='right';txt(right,w-pd,(ht-ln)/2,600,fs*.78,P.sub);ctx.textAlign='left'}
+ const y=h-hb;panel(0,y,w,hb,0,s,false);ctx.fillStyle=A;ctx.fillRect(0,y,w,ln);const cy=y+ln+(hb-ln)/2,ct=s.co?shortC(s.co):'';ctx.font=font(800,fs*.88);const cw=ct?ctx.measureText(ct).width:0;
+ pinAt(ctx,pd+fs*.45,cy+fs*.42,fs*.38,A);const ad=[s.org?s.title:'',s.addr].filter(Boolean).join(' — ');
+ if(ad){ctx.font=font(500,fs*.78);txt(fit(ad,w-pd*3-fs*1.3-cw),pd+fs*1.3,cy,500,fs*.78,P.sub)}
+ if(ct){ctx.textAlign='right';txt(ct,w-pd,cy,800,fs*.88,P.ink);ctx.textAlign='left'}ctx.textBaseline='top'}
+
+function profesional(w,h,u,fs,s){const m=u*2.4,pd=fs*.95,ms=s.map?fs*8.4:0,bw=w-m*2,tx=m+pd+(s.map?ms+pd:0),tw=m+bw-pd-tx;
+ const dark=s.dark,ink=dark?'#fff':'#0e1013',sub=dark?'rgba(255,255,255,.74)':'rgba(14,16,19,.66)',lab=dark?'rgba(255,255,255,.52)':'rgba(14,16,19,.5)',acc=s.acc==='#ffffff'&&!dark?'#0e1013':s.acc;
+ const lw=s.logo?fs*4.8:0,lh=fs*2.3,TS=fs*1.22,AS=fs*.86;
+ ctx.font=font(800,TS);const tl=s.title?wrap(ctx,s.title,tw-(lw?lw+pd*.7:0),2):[];
+ ctx.font=font(500,AS);const al=s.addr?wrap(ctx,s.addr,tw,3):[];
+ const p=s.p,co=s.co,dm=$('fmt').value==='dms',cells=[];
+ if(co)cells.push(['Latitude',dm?dms(co.lat,'N','S'):co.lat.toFixed(6)+'°'],['Longitude',dm?dms(co.lng,'E','W'):co.lng.toFixed(6)+'°']);
+ if(p)cells.push(['Tanggal',`${p.d} ${monthName(p).slice(0,3)} ${p.y}`],['Waktu',`${pad(p.h)}:${pad(p.mi)} ${tzName()}`]);
+ if(s.alt)cells.push(['Ketinggian',s.alt.replace('Alt ','')]);
+ const cols=cells.length<2?1:Math.max(2,Math.min(cells.length,Math.floor(tw/(fs*6.9)))),rows=Math.ceil(cells.length/cols),cellH=fs*2.2;
+ const foot=[s.org,s.note].filter(Boolean).join('  ·  ');ctx.font=font(600,fs*.8);const fl=foot?wrap(ctx,foot,tw-fs,1):[];
+ const tH=Math.max(tl.length*TS*1.24,lw&&!tl.length?lh:0),aH=al.length?fs*.3+al.length*AS*1.42:0,dH=cells.length?fs*1.15:0,gH=rows*cellH,fH=fl.length?fs*1.45:0;
+ let th=tH+aH+dH+gH+fH;if(!th){ctx.font=font(500,fs);th=fs*1.4}
+ const bh=Math.max(th+pd*2,ms+pd*2,lw?lh+pd*2:0),y=s.top?m:h-m-bh;
+ panel(m,y,bw,bh,fs*.8,s);
+ ctx.fillStyle=acc;rr(ctx,m+fs*.8,y,fs*3.2,Math.max(3,fs*.2),Math.max(1.5,fs*.1));ctx.fill();
+ if(s.map)drawMap(ctx,m+pd,y+(bh-ms)/2,ms,co,s.acc);
+ if(lw)drawLogo(ctx,m+bw-pd-lw,y+pd,lw,lh);
+ let ty=y+(bh-th)/2;
+ if(!tl.length&&!al.length&&!cells.length){ctx.font=font(500,fs);ctx.fillStyle=sub;ctx.fillText('Isi lokasi di panel Lokasi',tx,ty);return}
+ ctx.font=font(800,TS);ctx.fillStyle=ink;tl.forEach(t=>{ctx.fillText(t,tx,ty);ty+=TS*1.24});if(!tl.length&&lw)ty+=lh;
+ if(al.length){ty+=fs*.3;ctx.font=font(500,AS);ctx.fillStyle=sub;al.forEach(t=>{ctx.fillText(t,tx,ty);ty+=AS*1.42})}
+ if(cells.length){ty+=fs*.5;ctx.fillStyle=dark?'rgba(255,255,255,.16)':'rgba(0,0,0,.1)';ctx.fillRect(tx,ty,tw,Math.max(1,fs*.05));ty+=fs*.65;
+  const cw=tw/cols;cells.forEach(([l,v],i)=>{const cx=tx+(i%cols)*cw,cy=ty+Math.floor(i/cols)*cellH;
+   if(i%cols){ctx.fillStyle=dark?'rgba(255,255,255,.14)':'rgba(0,0,0,.09)';ctx.fillRect(cx-fs*.55,cy+fs*.1,Math.max(1,fs*.05),fs*1.6)}
+   ctx.font=font(600,fs*.66);ctx.fillStyle=lab;ctx.fillText(l,cx,cy);ctx.font=font(700,fs*.92);ctx.fillStyle=ink;
+   let t=v;while(t.length>1&&ctx.measureText(t).width>cw-fs*.9)t=t.slice(0,-1);ctx.fillText(t,cx,cy+fs*.88)});ty+=gH}
+ if(fl.length){ty+=fs*.35;ctx.fillStyle=acc;ctx.beginPath();ctx.arc(tx+fs*.28,ty+fs*.42,fs*.24,0,Math.PI*2);ctx.fill();ctx.font=font(600,fs*.8);ctx.fillText(fl[0],tx+fs*.8,ty)}}
+
+function klasik(w,h,u,fs,s){const m=u*2.4,pd=fs*.85,ms=s.map?fs*6.6:0,bw=w-m*2,tx=m+pd+(s.map?ms+pd:0);
+ const lw=s.logo?fs*5:0,tw=bw-(tx-m)-pd-(lw?lw+pd:0);const L=[];
+ const add=(t,wt,sz,max,col)=>{ctx.font=font(wt,sz);wrap(ctx,t,tw,max).forEach(x=>L.push({t:x,wt,sz,col}))};
+ const ink=s.dark?'#fff':'#0e1013',sub=s.dark?'rgba(255,255,255,.78)':'rgba(14,16,19,.72)';
+ if(s.title)add(s.title,800,fs*1.3,2,ink);
+ const divI=L.length;
+ if(s.addr)add(s.addr,500,fs*.95,3,sub);
+ if(s.coord)add([s.coord,s.alt].filter(Boolean).join('   '),700,fs*.92,1,ink);
+ if(s.date)add(s.date,500,fs*.92,1,sub);
+ const tail=[s.org,s.note].filter(Boolean).join(' · ');if(tail)add(tail,600,fs*.85,2,s.acc==='#ffffff'&&!s.dark?'#0e1013':s.acc);
+ if(!L.length)add('Isi lokasi di panel Lokasi',500,fs,1,sub);
+ const gap=fs*.55,th=L.reduce((a,l)=>a+l.sz*1.32,0)+(divI&&divI<L.length?gap:0);
+ const bh=Math.max(th+pd*2,s.map?ms+pd*2:0,lw?lw*.6+pd*2:0),y=s.top?m:h-m-bh;
+ panel(m,y,bw,bh,fs*.9,s);
+ if(s.map)drawMap(ctx,m+pd,y+(bh-ms)/2,ms,s.co,s.acc);
+ if(lw)drawLogo(ctx,m+bw-pd-lw,y+pd,lw,Math.min(lw*.6,bh-pd*2));
+ let ty=y+(bh-th)/2;L.forEach((l,i)=>{if(i===divI&&i){ctx.fillStyle=s.acc;ctx.fillRect(tx,ty+gap*.25,fs*2.4,Math.max(2,fs*.14));ty+=gap}ctx.font=font(l.wt,l.sz);ctx.fillStyle=l.col;ctx.fillText(l.t,tx,ty+l.sz*.1);ty+=l.sz*1.32})}
+
+function minimal(w,h,u,fs,s){const m=u*3.4,mw=w*.62,right=w-m;ctx.save();ctx.textAlign='right';
+ ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=fs*.9;ctx.shadowOffsetY=fs*.12;const ink=s.dark?'#fff':'#0e1013';
+ if(!s.dark){ctx.shadowColor='rgba(255,255,255,.7)'}
+ const big=fs*3.2,L=[];const add=(t,wt,sz,max,col)=>{ctx.font=font(wt,sz);wrap(ctx,t,mw,max).forEach(x=>L.push({t:x,wt,sz,col}))};
+ if(s.title)add(s.title,800,fs*1.15,2,ink);if(s.addr)add(s.addr,500,fs*.9,2,ink);if(s.coord)add([s.coord,s.alt].filter(Boolean).join('   '),700,fs*.88,1,ink);
+ const tail=[s.org,s.note].filter(Boolean).join(' · ');if(tail)add(tail,600,fs*.82,1,ink);
+ const timeH=s.p?big*1.08:0,lh=L.reduce((a,l)=>a+l.sz*1.32,0),tot=timeH+(s.p?fs*.6:0)+lh;let y=s.top?m:h-m-tot;
+ if(s.p){ctx.font=font(800,big);const tt=`${pad(s.p.h)}:${pad(s.p.mi)}`;const dW=Math.max((ctx.font=font(700,fs*1.0),ctx.measureText(`${s.p.d} ${monthName(s.p)} ${s.p.y}`).width),(ctx.font=font(500,fs*.92),ctx.measureText(`${dayName(s.p)} · ${tzName()}`).width));
+  ctx.textAlign='left';ctx.font=font(700,fs);ctx.fillStyle=ink;ctx.fillText(`${s.p.d} ${monthName(s.p)} ${s.p.y}`,right-dW,y+big*.14);ctx.font=font(500,fs*.92);ctx.fillText(`${dayName(s.p)} · ${tzName()}`,right-dW,y+big*.14+fs*1.35);
+  ctx.shadowBlur=0;ctx.fillStyle=s.acc;const bx=right-dW-fs*.9;ctx.fillRect(bx,y+big*.12,Math.max(3,fs*.22),big*.82);
+  ctx.shadowBlur=fs*.9;ctx.textAlign='right';ctx.font=font(800,big);ctx.fillStyle=ink;ctx.fillText(tt,bx-fs*.8,y);
+  if(s.logo){const lw=fs*5;drawLogo(ctx,bx-fs*.8-ctx.measureText(tt).width-fs*1.2-lw,y+big*.1,lw,big*.8)}
+  y+=timeH+fs*.6}
+ ctx.textAlign='right';for(const l of L){ctx.font=font(l.wt,l.sz);ctx.fillStyle=l.col;ctx.fillText(l.t,right,y);y+=l.sz*1.32}
+ ctx.restore()}
+
+function laporan(w,h,u,fs,s){const pd=fs*1.05,bar=Math.max(3,u*.55),ink=s.dark?'#fff':'#0e1013',sub=s.dark?'rgba(255,255,255,.7)':'rgba(14,16,19,.66)';
+ const ms=s.map?fs*5.4:0,lw=s.logo?fs*5.6:0,x0=pd+(ms?ms+pd:0),x1=w-pd-(lw?lw+pd:0),tw=x1-x0,colW=tw*.58;
+ const L=[];const add=(t,wt,sz,max,col,wd)=>{ctx.font=font(wt,sz);wrap(ctx,t,wd||tw,max).forEach(x=>L.push({t:x,wt,sz,col}))};
+ const head=s.org||'';if(head)add(head.toUpperCase?head:head,700,fs*.78,1,s.acc==='#ffffff'&&!s.dark?'#0e1013':s.acc);
+ if(s.title)add(s.title,800,fs*1.25,1,ink);if(s.addr)add(s.addr,500,fs*.9,3,sub);
+ const meta=[s.coord,s.alt].filter(Boolean).join('   ');const meta2=[s.date,s.note].filter(Boolean).join('  ·  ');
+ if(meta)add(meta,700,fs*.88,1,ink);if(meta2)add(meta2,500,fs*.86,2,sub);
+ if(!L.length)add('Isi lokasi di panel Lokasi',500,fs,1,sub);
+ const th=L.reduce((a,l)=>a+l.sz*1.34,0),bh=Math.max(th,ms,lw?lw*.5:0)+pd*2,y=s.top?0:h-bh;
+ panel(0,y,w,bh,0,s,false);ctx.fillStyle=s.acc;ctx.fillRect(0,s.top?y+bh-bar:y,w,bar);
+ if(ms)drawMap(ctx,pd,y+(bh-ms)/2,ms,s.co,s.acc);
+ if(lw)drawLogo(ctx,w-pd-lw,y+pd,lw,bh-pd*2);
+ let ty=y+(bh-th)/2;for(const l of L){ctx.font=font(l.wt,l.sz);ctx.fillStyle=l.col;ctx.fillText(l.t,x0,ty+l.sz*.1);ty+=l.sz*1.34}}
+
+const TPL={profesional:{draw:profesional},timemark:{draw:timemark},survei:{draw:survei},sorotan:{draw:sorotan},sudut:{draw:sudut},bingkai:{draw:bingkai,frame:bFrame},elegan:{draw:elegan},pita:{draw:pita,noBadge:true},klasik:{draw:klasik},laporan:{draw:laporan},minimal:{draw:minimal}};
+
+/* ---------- EXIF baca ---------- */
+function readExif(buf){try{const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;let o=2;
+ while(o<v.byteLength-10){const mk=v.getUint16(o);if((mk&0xFF00)!==0xFF00||mk===0xFFDA)break;const len=v.getUint16(o+2);if(mk===0xFFE1&&v.getUint32(o+4)===0x45786966)return tiff(v,o+10);o+=2+len}}catch(e){}return null}
+function tiff(v,t){const le=v.getUint16(t)===0x4949,g16=p=>v.getUint16(p,le),g32=p=>v.getUint32(p,le);
+ const ifd=off=>{const n=g16(t+off),r={};for(let i=0;i<n;i++){const p=t+off+2+i*12;r[g16(p)]={c:g32(p+4),p:p+8}}return r};
+ const rat=e=>{const b=t+g32(e.p),o=[];for(let i=0;i<e.c;i++)o.push(g32(b+i*8)/(g32(b+i*8+4)||1));return o};
+ const asc=e=>{const b=e.c>4?t+g32(e.p):e.p;let s='';for(let i=0;i<e.c;i++){const ch=v.getUint8(b+i);if(!ch)break;s+=String.fromCharCode(ch)}return s};
+ const r={},i0=ifd(g32(t+4));
+ if(i0[0x8769]){const ex=ifd(g32(i0[0x8769].p));if(ex[0x9003])r.date=asc(ex[0x9003])}
+ if(i0[0x8825]){const g=ifd(g32(i0[0x8825].p));if(g[2]&&g[4]){const a=rat(g[2]),b=rat(g[4]);let la=a[0]+a[1]/60+a[2]/3600,lo=b[0]+b[1]/60+b[2]/3600;if(g[1]&&asc(g[1])==='S')la=-la;if(g[3]&&asc(g[3])==='W')lo=-lo;if(isFinite(la)&&isFinite(lo)){r.lat=la;r.lng=lo}}
+  if(g[6]){r.alt=rat(g[6])[0];if(g[5]&&v.getUint8(g[5].p)===1)r.alt=-r.alt}}
+ return r}
+
+/* ---------- EXIF tulis ---------- */
+const te=new TextEncoder();
+const A=s=>{const b=te.encode(s+'\0');return{type:2,count:b.length,bytes:b}};
+const LONG=n=>{const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,n,true);return{type:4,count:1,bytes:b}};
+const RAT=arr=>{const b=new Uint8Array(arr.length*8),d=new DataView(b.buffer);arr.forEach(([n,q],i)=>{d.setUint32(i*8,n,true);d.setUint32(i*8+4,q,true)});return{type:5,count:arr.length,bytes:b}};
+const BYTES=arr=>({type:1,count:arr.length,bytes:new Uint8Array(arr)});
+const toDMS=v=>{const a=Math.abs(v),d=Math.floor(a),mf=(a-d)*60,mm=Math.floor(mf),s=Math.round((mf-mm)*60*10000);return[[d,1],[mm,1],[s,10000]]};
+function ifdSize(es){return 2+12*es.length+4+es.reduce((a,e)=>a+(e.bytes.length>4?e.bytes.length+(e.bytes.length&1):0),0)}
+function writeIfd(u8,dv,off,es){es.sort((a,b)=>a.tag-b.tag);dv.setUint16(off,es.length,true);let dOff=off+2+12*es.length+4;
+ es.forEach((e,i)=>{const p=off+2+i*12;dv.setUint16(p,e.tag,true);dv.setUint16(p+2,e.type,true);dv.setUint32(p+4,e.count,true);
+  if(e.bytes.length<=4)u8.set(e.bytes,p+8);else{dv.setUint32(p+8,dOff,true);u8.set(e.bytes,dOff);dOff+=e.bytes.length+(e.bytes.length&1)}});dv.setUint32(off+2+12*es.length,0,true)}
+function buildExif(){const co=coords(),p=parseDT(),alt=num('alt');
+ const ifd0=[{tag:0x0131,...A('Kamera GPS')}],exif=[],gps=[];
+ const desc=[$('title').value.trim(),$('addr').value.trim()].filter(Boolean).join(' - ');if(desc)ifd0.push({tag:0x010E,...A(desc)});
+ const org=$('org').value.trim();if(org)ifd0.push({tag:0x013B,...A(org)});
+ if(p){const s=`${p.y}:${pad(p.mo)}:${pad(p.d)} ${pad(p.h)}:${pad(p.mi)}:00`;ifd0.push({tag:0x0132,...A(s)});exif.push({tag:0x9003,...A(s)},{tag:0x9004,...A(s)},{tag:0x9011,...A($('tz').value.split('|')[0])})}
+ if(co){gps.push({tag:0,...BYTES([2,3,0,0])},{tag:1,...A(co.lat<0?'S':'N')},{tag:2,...RAT(toDMS(co.lat))},{tag:3,...A(co.lng<0?'W':'E')},{tag:4,...RAT(toDMS(co.lng))});
+  if(alt!=null)gps.push({tag:5,...BYTES([alt<0?1:0])},{tag:6,...RAT([[Math.round(Math.abs(alt)*100),100]])})}
+ if(exif.length)ifd0.push({tag:0x8769,...LONG(0)});if(gps.length)ifd0.push({tag:0x8825,...LONG(0)});
+ const s0=ifdSize(ifd0),s1=exif.length?ifdSize(exif):0,s2=gps.length?ifdSize(gps):0;const o1=8+s0,o2=o1+s1;
+ ifd0.forEach(e=>{if(e.tag===0x8769)e.bytes=LONG(o1).bytes;if(e.tag===0x8825)e.bytes=LONG(o2).bytes});
+ const u8=new Uint8Array(8+s0+s1+s2),dv=new DataView(u8.buffer);u8.set([0x49,0x49,0x2A,0,8,0,0,0]);
+ writeIfd(u8,dv,8,ifd0);if(s1)writeIfd(u8,dv,o1,exif);if(s2)writeIfd(u8,dv,o2,gps);
+ const seg=new Uint8Array(10+u8.length);seg.set([0xFF,0xE1,(seg.length-2)>>8,(seg.length-2)&255,0x45,0x78,0x69,0x66,0,0]);seg.set(u8,10);return seg}
+function withExif(jpg){const src=new Uint8Array(jpg),seg=buildExif();let o=2;if(src[2]===0xFF&&src[3]===0xE0)o=4+((src[4]<<8)|src[5]);
+ const out=new Uint8Array(src.length+seg.length);out.set(src.subarray(0,o));out.set(seg,o);out.set(src.subarray(o),o+seg.length);return out}
+
+/* ---------- simpan ---------- */
+function fname(){const p=parseDT();return p?`GPS_${p.y}${pad(p.mo)}${pad(p.d)}_${pad(p.h)}${pad(p.mi)}.jpg`:'GPS_foto.jpg'}
+const AB=window.AndroidBridge;
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
+async function makeJpeg(){await mapReady();render();const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.94));return new Blob([withExif(await blob.arrayBuffer())],{type:'image/jpeg'})}
+if(AB){$('share').classList.remove('hide');$('dock').classList.add('app');
+ $('saveNote').textContent='Foto disimpan ke Galeri (folder Pictures/KameraGPS) beserta koordinat dan waktu di data EXIF.';
+ $('share').addEventListener('click',async()=>{if(!img)return;const r=AB.shareImage(await b64(await makeJpeg()),fname());if(r!=='ok')AB.toast('Gagal membagikan foto')})}
+$('save').addEventListener('click',async()=>{if(!img)return;
+ if(AB){const name=fname(),r=AB.saveImage(await b64(await makeJpeg()),name);
+  $('saveNote').textContent=r==='ok'?`Tersimpan di Galeri › Pictures/KameraGPS › ${name}`:r==='perm'?'Izinkan akses penyimpanan, lalu tekan Simpan foto lagi.':'Gagal menyimpan foto. Coba lagi.';
+  if(r==='ok')AB.toast('Foto tersimpan di Galeri');return}
+ await mapReady();render();
+ const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.94));const out=new Blob([withExif(await blob.arrayBuffer())],{type:'image/jpeg'}),name=fname();
+ if(dl){try{await dl.save({filename:name,data:out});$('saveNote').textContent=`Tersimpan: ${name}`;return}catch(e){if(e&&e.code==='declined')return}}
+ const url=URL.createObjectURL(out);try{const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+ $('ovImg').src=url;$('ov').classList.remove('hide');$('ovClose').focus()});
+$('ovClose').addEventListener('click',()=>$('ov').classList.add('hide'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('ov').classList.add('hide')});
+
+/* ---------- GPS & alamat ---------- */
+function msg(el,t){el.classList.remove('hide');el.textContent=t}
+$('gps').addEventListener('click',()=>{const el=$('locMsg');if(!navigator.geolocation)return msg(el,'Perangkat ini tidak menyediakan GPS. Isi koordinat secara manual.');msg(el,'Mencari sinyal GPS…');
+ navigator.geolocation.getCurrentPosition(p=>{$('lat').value=p.coords.latitude.toFixed(6);$('lng').value=p.coords.longitude.toFixed(6);if(p.coords.altitude!=null)$('alt').value=Math.round(p.coords.altitude);el.classList.add('hide');update()},
+ ()=>msg(el,'Lokasi otomatis tidak diizinkan di tampilan ini. Isi koordinat manual, atau buka file aplikasi di browser HP dan izinkan akses lokasi.'),{enableHighAccuracy:true,timeout:15000})});
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw 0;return r.json()}
+const uniq=a=>a.filter((x,i)=>x&&a.indexOf(x)===i);
+/* wilayah administratif (is_in) + jalan bernama terdekat, satu permintaan Overpass */
+async function osmArea(c){const r={lv:{},street:''};try{
+ const q=`[out:json][timeout:20];is_in(${c.lat},${c.lng})->.a;area.a[boundary=administrative][admin_level~"^[4-7]$"];out tags;way(around:300,${c.lat},${c.lng})[highway][name];out geom 40;`;
+ const j=await getJSON('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q)),kx=Math.cos(c.lat*Math.PI/180);let bd=1e9;
+ for(const e of j.elements||[]){const t=e.tags||{};
+  if(e.type==='area'){const l=+t.admin_level;if(l&&!r.lv[l])r.lv[l]=t['name:id']||t.name;continue}
+  const g=e.geometry||[];for(let i=0;i<g.length;i++){const A=g[i],B=g[i+1]||A,ax=A.lon*kx,ay=A.lat,bx=B.lon*kx,by=B.lat,px=c.lng*kx,py=c.lat,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
+   const u=L?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/L)):0,d=Math.hypot(px-ax-u*dx,py-ay-u*dy);if(d<bd){bd=d;r.street=t.name||''}}}}catch(e){}return r}
+const strip=(v,w)=>v?v.replace(new RegExp('^('+w+')\\.?\\s+','i'),'').trim():'';
+const fStreet=n=>{if(!n)return '';if(/^(jalan|jln?\.?)\s+/i.test(n))return n.replace(/^(jalan|jln?\.?)\s+/i,'Jl. ');return /^(gang|gg\.?|lorong|lr\.?|jl\.)\s*/i.test(n)?n:'Jl. '+n};
+const fReg=(n,city)=>!n?'':/^kabupaten\s+/i.test(n)?n.replace(/^kabupaten\s+/i,'Kab. '):/^(kota|kab\.)\s+/i.test(n)?n:(city?'Kota ':'Kab. ')+n;
+const fDis=n=>!n?'':'Kec. '+strip(n,'kecamatan|kec|distrik');
+const fVil=(n,city)=>!n?'':/^kelurahan\s+/i.test(n)?n.replace(/^kelurahan\s+/i,'Kel. '):/^(desa|kel\.|kampung)\s+/i.test(n)?n:(city?'Kel. ':'Desa ')+n;
+async function reverseGeo(c){
+ const [n,p,b,o]=await Promise.all([
+  getJSON(`https://nominatim.openstreetmap.org/reverse?lat=${c.lat}&lon=${c.lng}&zoom=18&addressdetails=1&format=jsonv2&accept-language=id`).catch(()=>null),
+  getJSON(`https://photon.komoot.io/reverse?lat=${c.lat}&lon=${c.lng}&limit=1`).catch(()=>null),
+  getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${c.lat}&longitude=${c.lng}&localityLanguage=id`).catch(()=>null),
+  osmArea(c)]);
+ const A={};const set=(k,v)=>{if(!A[k]&&v)A[k]=v};
+ /* 1. batas wilayah OSM yang memuat titik: 4 provinsi, 5 kab/kota, 6 kecamatan, 7 desa/kelurahan */
+ set('state',o.lv[4]);set('regency',o.lv[5]);set('district',o.lv[6]);set('village',o.lv[7]);
+ /* 2. BigDataCloud, skema tingkat yang sama */
+ if(b){const adm=(b.localityInfo||{}).administrative||[],lv=l=>(adm.find(x=>x.adminLevel===l)||{}).name;set('state',lv(4)||b.principalSubdivision);set('regency',lv(5));set('district',lv(6));set('village',lv(7));set('postcode',b.postcode);set('country',b.countryName);set('town',b.city||b.locality)}
+ /* 3. Nominatim & Photon untuk jalan, nomor, kode pos */
+ if(n&&n.address){const a=n.address;set('street',a.road||a.pedestrian||a.residential||a.footway||a.path);set('house',a.house_number);set('village',a.village||a.suburb||a.hamlet||a.quarter);
+  set('district',a.city_district||a.district||a.subdistrict||a.municipality);set('regency',a.regency||a.county||a.city);set('state',a.state);set('postcode',a.postcode);set('country',a.country);set('town',a.town||a.city);if(a.city&&!a.county)A.isCity=true}
+ const q=p&&p.features&&p.features[0]&&p.features[0].properties;
+ if(q){set('street',q.street||(q.osm_key==='highway'?q.name:''));set('house',q.housenumber);set('village',q.locality);set('district',q.district);set('regency',q.county||q.city);set('state',q.state);set('postcode',q.postcode);set('country',q.country);set('town',q.city)}
+ set('street',o.street);
+ if(!A.street&&!A.village&&!A.district&&!A.regency&&!A.state)return null;
+ const city=/^kota\s+/i.test(A.regency||'')||(!!A.isCity&&!/^kabupaten/i.test(A.regency||''));
+ const st=A.street?fStreet(A.street)+(A.house?' No. '+A.house:''):'';
+ const prov=strip(A.state,'provinsi|prov');
+ const addr=uniq([st,fVil(A.village,city),fDis(A.district),fReg(A.regency,city),[prov,A.postcode].filter(Boolean).join(' '),A.country]).join(', ');
+ const place=strip(A.town,'kota|kabupaten')||strip(A.district,'kecamatan|kec|distrik')||strip(A.village,'desa|kelurahan');
+ return{street:A.street||'',addr,title:uniq([place,prov,A.country]).join(', ')}}
+async function forwardGeo(q){
+ try{const j=await getJSON(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&limit=1&format=jsonv2`);if(j[0])return{lat:+j[0].lat,lng:+j[0].lon}}catch(e){}
+ try{const j=await getJSON(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1`),f=j.features[0];if(f)return{lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}}catch(e){}
+ return null}
+$('rev').addEventListener('click',async()=>{const el=$('locMsg'),c=coords();if(!c)return msg(el,'Isi latitude dan longitude dulu.');msg(el,'Mencari alamat…');
+ const r=await reverseGeo(c);if(!r)return msg(el,'Alamat tidak bisa diambil (butuh internet; di dalam Claude memang diblokir). Ketik alamat secara manual.');
+ $('addr').value=r.addr;if(r.title)$('title').value=r.title;if(r.street)el.classList.add('hide');else msg(el,'Alamat terisi, tetapi tidak ada jalan bernama di sekitar titik ini (radius 300 m). Tambahkan nama jalan secara manual bila perlu.');update()});
+$('fwd').addEventListener('click',async()=>{const el=$('locMsg'),q=($('addr').value||$('title').value).trim();if(!q)return msg(el,'Isi alamat dulu.');msg(el,'Mencari koordinat…');
+ const r=await forwardGeo(q);if(!r)return msg(el,'Koordinat tidak ditemukan. Coba alamat lebih singkat (nama jalan dan kota), atau pilih titik di peta.');
+ $('lat').value=r.lat.toFixed(6);$('lng').value=r.lng.toFixed(6);el.classList.add('hide');update()});
+
+/* ---------- cari lokasi ---------- */
+let sT=0,sSeq=0,sList=[];
+const normP=f=>{const q=f.properties||{},[lng,lat]=f.geometry.coordinates,city=q.city||q.county||q.district,st=[q.street,q.housenumber].filter(Boolean).join(' '),name=q.name||st;
+ return{lat,lng,title:uniq([name,city,q.state]).join(', '),addr:uniq([st,q.district,q.city,q.county,q.state,q.postcode,q.country]).join(', ')||name,sub:uniq([city!==name?city:'',q.state,q.country]).join(', '),
+ bb:q.extent?[[q.extent[3],q.extent[0]],[q.extent[1],q.extent[2]]]:null}};
+const normN=r=>{const a=r.address||{},b=r.boundingbox;return{lat:+r.lat,lng:+r.lon,title:uniq([r.name,a.city||a.town||a.regency||a.county||a.village,a.state]).join(', ')||r.display_name,
+ addr:r.display_name,sub:r.display_name.split(', ').slice(1,5).join(', '),bb:b?[[+b[0],+b[2]],[+b[1],+b[3]]]:null}};
+function bias(){if(map){const c=map.getCenter();return `&lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}`}const c=coords();return c?`&lat=${c.lat}&lon=${c.lng}`:''}
+async function searchPlaces(q,live){const enc=encodeURIComponent(q);
+ if(!live){try{const j=await getJSON(`https://nominatim.openstreetmap.org/search?q=${enc}&limit=6&addressdetails=1&format=jsonv2&accept-language=id`);if(j.length)return j.map(normN)}catch(e){}}
+ try{const j=await getJSON(`https://photon.komoot.io/api/?q=${enc}&limit=6${bias()}`);return(j.features||[]).map(normP)}catch(e){}
+ return null}
+function showRes(list,txt){const box=$('sres');box.textContent='';sList=list||[];
+ if(txt||!sList.length){const d=document.createElement('div');d.className='em';d.textContent=txt||'Lokasi tidak ditemukan. Coba ejaan lain atau tambahkan nama kota.';box.append(d)}
+ sList.forEach((r,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','option');
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg><span><b></b><small></small></span>';
+  b.querySelector('b').textContent=r.title.split(', ')[0];b.querySelector('small').textContent=r.sub||r.addr;b.addEventListener('click',()=>choose(r));box.append(b)});
+ box.classList.remove('hide')}
+async function runSearch(live){const q=$('q').value.trim();if(q.length<(live?3:2)){if(!live)showRes([],'Ketik minimal 2 huruf.');else $('sres').classList.add('hide');return}
+ const id=++sSeq;if(!live)showRes([],'Mencari…');const r=await searchPlaces(q,live);if(id!==sSeq)return;
+ if(r===null)return showRes([],'Pencarian butuh internet (di dalam Claude memang diblokir). Isi koordinat manual atau pilih titik di peta.');showRes(r)}
+function choose(r){$('lat').value=r.lat.toFixed(6);$('lng').value=r.lng.toFixed(6);$('title').value=r.title;$('addr').value=r.addr;$('q').value=r.title;$('sres').classList.add('hide');
+ if(map&&mk){mk.setLatLng([r.lat,r.lng]);if(!map.hasLayer(mk))mk.addTo(map);const bb=r.bb,big=bb&&Math.abs(bb[1][0]-bb[0][0])>.002;
+  if(big)map.fitBounds(bb,{maxZoom:17});else map.setView([r.lat,r.lng],17);$('mapHint').textContent=`✓ ${r.lat.toFixed(6)}, ${r.lng.toFixed(6)} terisi`+(img?' ke foto':'')}
+ ['lat','lng'].forEach(id=>{const e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')});update()}
+$('q').addEventListener('input',()=>{clearTimeout(sT);sT=setTimeout(()=>runSearch(true),450)});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(sT);runSearch(false)}if(e.key==='Escape')$('sres').classList.add('hide');
+ if(e.key==='ArrowDown'){const f=$('sres').querySelector('button');if(f){e.preventDefault();f.focus()}}});
+$('sres').addEventListener('keydown',e=>{const b=[...$('sres').querySelectorAll('button')],i=b.indexOf(document.activeElement);if(e.key==='ArrowDown'&&b[i+1]){e.preventDefault();b[i+1].focus()}if(e.key==='ArrowUp'){e.preventDefault();(b[i-1]||$('q')).focus()}if(e.key==='Escape'){$('sres').classList.add('hide');$('q').focus()}});
+$('qBtn').addEventListener('click',()=>{clearTimeout(sT);runSearch(false)});
+document.addEventListener('click',e=>{if(!e.target.closest('.srch'))$('sres').classList.add('hide')});
+
+/* ---------- peta ---------- */
+function initMap(){if(!window.L){$('mapBlk').classList.remove('hide');$('mapHint').classList.add('hide');return}
+ const c=coords();map=L.map('map',{tap:true}).setView(c?[c.lat,c.lng]:[-2.5,118],c?16:4);map.attributionControl.setPrefix(false);
+ const T=(u,at,o)=>L.tileLayer(u,Object.assign({maxZoom:19,attribution:at},o||{}));
+ const str=T('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}','Esri, HERE, Garmin, © OpenStreetMap');
+ const osm=T('https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap');
+ const sat=T('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Esri, Maxar, Earthstar');
+ const lab=T('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}','Esri',{pane:'overlayPane'});
+ const base=[str,osm];str.addTo(map);
+ L.control.layers({'Jalan':str,'OpenStreetMap':osm,'Satelit':sat},{'Nama tempat':lab},{position:'topright'}).addTo(map);
+ const blk=on=>{$('mapBlk').classList.toggle('hide',!on);$('mapHint').classList.toggle('hide',on)};
+ [str,osm,sat].forEach((l,i)=>{l._e=0;l.on('tileload',()=>{tileOk=true;blk(false)});l.on('tileerror',()=>{if(tileOk)return;if(++l._e!==4)return;
+  const n=base[base.indexOf(l)+1];if(n&&map.hasLayer(l)){map.removeLayer(l);n.addTo(map)}else blk(true)})});
+ const icon=L.divIcon({className:'mkI',iconSize:[36,46],iconAnchor:[18,44],html:'<svg width="36" height="46" viewBox="0 0 36 46"><ellipse cx="18" cy="43" rx="7" ry="2.5" fill="rgba(0,0,0,.3)"/><path d="M18 2C9.7 2 3 8.6 3 16.8 3 27.6 18 43 18 43s15-15.4 15-26.2C33 8.6 26.3 2 18 2z" fill="var(--acc)" stroke="#fff" stroke-width="2.5"/><circle cx="18" cy="17" r="5.5" fill="#fff"/></svg>'});
+ mk=L.marker(c?[c.lat,c.lng]:map.getCenter(),{icon,draggable:true,keyboard:false});if(c)mk.addTo(map);
+ map.on('click',e=>pick(e.latlng));mk.on('dragend',()=>pick(mk.getLatLng()))}
+function pick(ll){const lat=Math.max(-90,Math.min(90,ll.lat)),lng=((ll.lng+540)%360)-180;$('lat').value=lat.toFixed(6);$('lng').value=lng.toFixed(6);
+ mk.setLatLng([lat,lng]);if(!map.hasLayer(mk))mk.addTo(map);
+ $('mapHint').textContent=`✓ ${lat.toFixed(6)}, ${lng.toFixed(6)} terisi`+(img?' ke foto':' · pilih foto untuk melihat stempel');
+ ['lat','lng'].forEach(id=>{const e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')});update();if($('autoAddr').checked)$('rev').click()}
+function syncMap(){if(!map||!mk)return;const c=coords();if(!c)return;const p=mk.getLatLng();
+ if(!map.hasLayer(mk)||Math.abs(p.lat-c.lat)>1e-6||Math.abs(p.lng-c.lng)>1e-6){mk.setLatLng([c.lat,c.lng]).addTo(map);map.setView([c.lat,c.lng],Math.max(map.getZoom(),15))}}
+
+/* ---------- jalankan ---------- */
+function update(){const c=coords();$('gmap').href=c?`https://www.google.com/maps?q=${c.lat},${c.lng}`:'https://www.google.com/maps';
+ $('coordPrev').textContent=c?coordText(c):'Tempel koordinat Google Maps ke kolom Latitude, misalnya -2.5334, 140.7172';
+ const ch=$('gpsChip');ch.classList.toggle('on',!!c);ch.lastElementChild.textContent=c?`${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`:'Koordinat belum diisi';
+ const a=val('acc')==='#ffffff'?'#ff3b30':val('acc'),rs=document.documentElement.style;rs.setProperty('--acc',a);syncMap();rs.setProperty('--accInk',onAcc(a));store();render()}
+if(window.AndroidBridge){$('mapBlk').innerHTML='<div><b>Peta tidak bisa dimuat</b>Periksa koneksi internet, lalu buka ulang aplikasi. Koordinat tetap bisa diisi manual.</div>'}
+restore();setNow();try{initMap()}catch(e){$('mapBlk').classList.remove('hide')}
+$('f').addEventListener('input',e=>{if(e.target.id!=='q')update()});$('f').addEventListener('change',update);$('f').addEventListener('submit',e=>e.preventDefault());
+$('now').addEventListener('click',()=>{setNow();update()});
+update();
+if(document.fonts){document.fonts.ready.then(render);$('fontSel').addEventListener('change',()=>Promise.all([document.fonts.load(font(800,24)),document.fonts.load(font(500,24))]).then(render).catch(()=>{}))}
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+}
+</script>
+</body>
+</html>
