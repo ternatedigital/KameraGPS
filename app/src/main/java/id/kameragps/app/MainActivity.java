@@ -37,7 +37,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
- * Kamera GPS: membungkus aplikasi web (assets/index.html) dalam WebView,
+ * CAMLOC: membungkus aplikasi web (assets/index.html) dalam WebView,
  * lalu menyambungkan kamera, GPS, galeri, dan bagikan milik Android.
  */
 public class MainActivity extends Activity {
@@ -62,9 +62,9 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#0B0C0E"));
+        root.setBackgroundColor(Color.parseColor("#08090B"));
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#0B0C0E"));
+        web.setBackgroundColor(Color.parseColor("#08090B"));
         root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
@@ -304,7 +304,7 @@ public class MainActivity extends Activity {
                     ContentValues cv = new ContentValues();
                     cv.put(MediaStore.Images.Media.DISPLAY_NAME, name);
                     cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-                    cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/KameraGPS");
+                    cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/CAMLOC");
                     cv.put(MediaStore.Images.Media.IS_PENDING, 1);
                     Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
                     if (u == null) return "error";
@@ -321,7 +321,7 @@ public class MainActivity extends Activity {
                                 new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORAGE));
                         return "perm";
                     }
-                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "KameraGPS");
+                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "CAMLOC");
                     dir.mkdirs();
                     File f = new File(dir, name);
                     try (FileOutputStream os = new FileOutputStream(f)) {
