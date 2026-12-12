@@ -1,43 +1,58 @@
-# CAMLOC — Camera · Location (Aplikasi Android)
+<p align="center">
+  <img src="web/icon-192.png" width="96" alt="Logo CAMLOC">
+</p>
 
-Aplikasi untuk menempelkan stempel lokasi GPS pada foto: ambil foto dengan kamera atau galeri, pilih titik di peta, cari lokasi, isi alamat (Jl., Desa, Kec., Kab.) otomatis, pilih 11 template stempel, lalu simpan ke Galeri atau bagikan.
+<h1 align="center">CAMLOC</h1>
+<p align="center"><b>Camera · Location</b> — kamera lokasi profesional untuk dokumentasi lapangan</p>
 
-## Mengunduh APK
+<p align="center">
+  <a href="https://ternatedigital.github.io/KameraGPS/"><b>▶ Buka aplikasi web</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/ternatedigital/KameraGPS/releases/latest"><b>⬇ Unduh APK Android</b></a>
+</p>
 
-Setiap kali kode di repositori ini diperbarui, GitHub Actions membangun APK secara otomatis.
+<p align="center">
+  <img src="docs/beranda.png" width="250" alt="Beranda CAMLOC">
+  <img src="docs/editor.png" width="250" alt="Foto dengan stempel lokasi">
+  <img src="docs/gaya.png" width="250" alt="Pilihan gaya stempel">
+</p>
 
-1. Buka tab **Releases** di repositori ini (atau tab **Actions** → build terbaru → bagian *Artifacts*).
-2. Unduh file `CAMLOC-build-N.apk` dari HP Android.
-3. Buka file tersebut untuk memasang. Jika diminta, izinkan **"Instal aplikasi tidak dikenal"** untuk browser/pengelola file.
+## Fitur
 
-Versi baru bisa dipasang menimpa versi lama karena semua build ditandatangani dengan kunci yang sama (`app/kameragps.keystore`).
+- **Ambil foto** dengan kamera: jam sekarang dan GPS perangkat terisi otomatis.
+- **Dari galeri**: lokasi GPS, ketinggian, jam, dan zona waktu dibaca dari metadata (EXIF) foto.
+- **Peta interaktif**: ketuk titik di peta, koordinat langsung terisi. Ada peta jalan, satelit, dan hibrid.
+- **Cari lokasi** dengan mengetik nama kota, tempat, atau alamat.
+- **Alamat otomatis** format Indonesia: Jl., Desa/Kel., Kec., Kab./Kota, Provinsi, sesuai titik koordinat.
+- **11 template stempel**: Profesional, Timemark, Survei, Sorotan, Kartu sudut, Bingkai, Elegan, Pita berita, Klasik, Laporan, Minimal.
+- Peta asli di stempel, lencana koordinat, logo dan nama perusahaan, 6 huruf, 10 warna aksen, latar gelap/terang/kaca.
+- Foto disimpan sebagai JPEG resolusi penuh dengan **koordinat dan jam di EXIF**, terbaca di Google Foto.
 
-## Fitur Android
+<p align="center"><img src="docs/template.jpg" width="760" alt="Contoh 11 template stempel"></p>
 
-- Menu **Beranda**: Ambil foto, Dari galeri, Pilih di peta, Cari lokasi, Template, Data proyek, dan foto terakhir disimpan.
-- Foto dari galeri: lokasi GPS, ketinggian, jam, dan zona waktu diambil otomatis dari metadata foto, lalu alamat dicari otomatis.
-- Foto dari kamera: jam sekarang dan GPS perangkat terisi otomatis.
-- GPS perangkat (izin lokasi diminta saat tombol GPS ditekan).
-- **Simpan foto** langsung ke Galeri, folder `Pictures/CAMLOC`, lengkap dengan data GPS di EXIF.
-- **Bagikan** foto ke WhatsApp, Telegram, email, dan lainnya.
-- Peta, pencarian lokasi, dan alamat otomatis membutuhkan koneksi internet.
+## Cara memakai — tanpa domain, gratis
 
-## Membangun sendiri (opsional)
+**Aplikasi web (semua HP & komputer).** Buka **https://ternatedigital.github.io/KameraGPS/** di Chrome atau Safari. Untuk memasangnya seperti aplikasi:
+- Android (Chrome): menu **⋮ → Instal aplikasi** / **Tambahkan ke layar utama**, atau tombol **Pasang aplikasi** di Beranda.
+- iPhone (Safari): tombol **Bagikan → Tambahkan ke Layar Utama**.
 
-Dengan Android Studio: buka folder ini, tunggu sinkronisasi Gradle, lalu **Build → Build APK(s)**.
+**Aplikasi Android (APK).** Buka halaman [Releases](https://github.com/ternatedigital/KameraGPS/releases/latest), unduh `CAMLOC-build-N.apk`, lalu buka file itu untuk memasang. Izinkan "Instal aplikasi tidak dikenal" bila diminta. Saat pertama membuka Galeri, izinkan **akses lokasi media** agar lokasi dari foto terbaca. Versi baru bisa dipasang menimpa versi lama.
 
-Dengan baris perintah (JDK 17 + Android SDK):
+## Pembaruan otomatis
 
-```
-./gradlew assembleRelease
-```
-
-Hasil: `app/build/outputs/apk/release/app-release.apk`.
+Setiap perubahan di cabang `main` otomatis:
+1. menerbitkan ulang aplikasi web di GitHub Pages (`.github/workflows/pages.yml`), dan
+2. membangun APK baru di halaman Releases (`.github/workflows/build-apk.yml`).
 
 ## Struktur
 
-- `app/src/main/assets/index.html` — seluruh aplikasi (antarmuka, stempel, peta, EXIF).
-- `app/src/main/java/id/kameragps/app/MainActivity.java` — pembungkus WebView: kamera, GPS, simpan ke Galeri, bagikan.
-- `.github/workflows/build-apk.yml` — pembangun APK otomatis.
+| Lokasi | Isi |
+|---|---|
+| `app/src/main/assets/index.html` | Seluruh aplikasi: antarmuka, stempel, peta, EXIF |
+| `web/` | Berkas aplikasi web: manifest, service worker, ikon |
+| `app/src/main/java/.../MainActivity.java` | Pembungkus Android: kamera, GPS, simpan ke Galeri, bagikan |
+| `.github/workflows/` | Pembangun APK dan penerbit GitHub Pages |
 
-Catatan: kunci penandatanganan di repositori ini hanya untuk pemakaian pribadi. Untuk menerbitkan di Google Play, buat kunci rilis sendiri dan jangan simpan di repositori publik.
+Membangun APK sendiri: buka folder ini di Android Studio lalu **Build → Build APK(s)**, atau jalankan `./gradlew assembleRelease` (JDK 17 + Android SDK).
+
+> Kunci penandatanganan di `app/kameragps.keystore` hanya untuk pemakaian pribadi. Untuk Google Play, buat kunci rilis sendiri dan jangan simpan di repositori publik.

@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CAMLOC</title>
 <meta name="claude:search" content="CAMLOC, aplikasi kamera lokasi profesional untuk menempelkan stempel lokasi GPS pada foto, mirip GPS Map Camera atau Timemark. Pengguna memotret dengan kamera HP atau memilih foto dari galeri, mengisi alamat, koordinat, waktu, logo dan nama perusahaan, memilih titik langsung di peta interaktif, lalu memilih template stempel. Tampilan gelap bergaya kamera dengan jendela bidik dan panel bertab; foto disimpan sebagai JPEG dengan GPS di EXIF.">
+<meta name="theme-color" content="#08090b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CAMLOC">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Montserrat:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:wght@600;700;800&family=Roboto+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -127,6 +132,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 <button class="qt" type="button" data-go="sty" data-f="tgal"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span><span><b>Template stempel</b><small>11 gaya, huruf, warna</small></span></button>
 <button class="qt" type="button" data-go="det" data-f="org"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6"/></svg></span><span><b>Data proyek</b><small>Perusahaan, catatan, logo</small></span></button>
 </div>
+<style>
+.getapp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;padding:16px;border-radius:20px;background:var(--panel);border:1px solid var(--line)}
+.getapp img{width:52px;height:52px;border-radius:14px}
+.getapp b{display:block;font-size:16px}
+.getapp p{margin:2px 0 0;color:var(--mute);font-size:13.5px}
+.getapp .row{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+.getapp .row>*{flex:1 1 150px;min-height:46px;text-decoration:none;color:inherit}
+</style>
+<div class="getapp hide" id="getapp"><img src="icon-192.png" alt=""><div><b>Pasang CAMLOC</b><p id="gaText">Pasang ke layar utama agar terbuka seperti aplikasi, atau unduh APK Android.</p></div>
+<div class="row"><button class="btn acc" type="button" id="pwaBtn">Pasang aplikasi</button><a class="btn" href="https://github.com/ternatedigital/KameraGPS/releases/latest" target="_blank" rel="noopener">Unduh APK Android</a></div></div>
 <div class="sec"><h3>Terakhir disimpan</h3><div class="recent" id="recent"></div></div>
 <div class="sec"><h3>Cara pakai</h3><div class="steps">
 <div class="step"><i>1</i><span><b>Ambil atau pilih foto</b>Dari kamera: GPS dan jam sekarang. Dari galeri: lokasi dan jam dari data foto.</span></div>
@@ -347,6 +362,7 @@ textarea{min-height:84px;resize:vertical}
 .seg span{display:block;padding:9px 6px;font-size:14px;font-weight:700;border-radius:9px;color:var(--mute)}
 .seg input:checked+span{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .seg input:focus-visible+span{outline:2px solid var(--acc)}
+@media(max-width:480px){.seg span{font-size:13px;padding:9px 2px}}
 .msty{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .msty label{display:grid;gap:6px;justify-items:center;font-size:12.5px;font-weight:700;cursor:pointer;text-align:center}
 .msty input{position:absolute;opacity:0;pointer-events:none}
@@ -1001,6 +1017,14 @@ function update(){const c=coords();$('gmap').href=c?`https://www.google.com/maps
  const ch=$('gpsChip');ch.classList.toggle('on',!!c);ch.lastElementChild.textContent=c?`${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`:'Koordinat belum diisi';
  const a=val('acc')==='#ffffff'?'#ff3b30':val('acc'),rs=document.documentElement.style;rs.setProperty('--acc',a);syncMap();rs.setProperty('--accInk',onAcc(a));store();render()}
 if(window.AndroidBridge){$('mapBlk').innerHTML='<div><b>Peta tidak bisa dimuat</b>Periksa koneksi internet, lalu buka ulang aplikasi. Koordinat tetap bisa diisi manual.</div>'}
+/* ---------- PWA (GitHub Pages) ---------- */
+{const web=/^https?:$/.test(location.protocol)&&!window.AndroidBridge&&!/claude|anthropic/.test(location.hostname);
+ if(web){$('getapp').classList.remove('hide');let ev=null;
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(standalone)$('getapp').classList.add('hide');
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e});
+  $('pwaBtn').addEventListener('click',async()=>{if(ev){ev.prompt();try{await ev.userChoice}catch(e){}ev=null;return}
+   $('gaText').textContent=/iphone|ipad/i.test(navigator.userAgent)?'Di Safari: ketuk tombol Bagikan, lalu "Tambahkan ke Layar Utama".':'Di Chrome: ketuk menu ⋮, lalu "Instal aplikasi" atau "Tambahkan ke layar utama".'});
+  if('serviceWorker' in navigator)try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}}
 restore();setNow();route();setTimeout(()=>$('splash').classList.add('out'),matchMedia('(prefers-reduced-motion: reduce)').matches?0:900);try{initMap()}catch(e){$('mapBlk').classList.remove('hide')}
 $('f').addEventListener('input',e=>{if(e.target.id!=='q')update()});$('f').addEventListener('change',update);$('f').addEventListener('submit',e=>e.preventDefault());
 $('now').addEventListener('click',()=>{setNow();update()});
