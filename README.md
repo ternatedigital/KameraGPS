@@ -14,7 +14,9 @@ Versi baru bisa dipasang menimpa versi lama karena semua build ditandatangani de
 
 ## Fitur Android
 
-- Kamera langsung dari tombol **Buka kamera**, galeri dari tombol **Galeri**.
+- Menu **Beranda**: Ambil foto, Dari galeri, Pilih di peta, Cari lokasi, Template, Data proyek, dan foto terakhir disimpan.
+- Foto dari galeri: lokasi GPS, ketinggian, jam, dan zona waktu diambil otomatis dari metadata foto, lalu alamat dicari otomatis.
+- Foto dari kamera: jam sekarang dan GPS perangkat terisi otomatis.
 - GPS perangkat (izin lokasi diminta saat tombol GPS ditekan).
 - **Simpan foto** langsung ke Galeri, folder `Pictures/KameraGPS`, lengkap dengan data GPS di EXIF.
 - **Bagikan** foto ke WhatsApp, Telegram, email, dan lainnya.

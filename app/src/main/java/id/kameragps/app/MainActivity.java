@@ -33,6 +33,7 @@ import androidx.webkit.WebViewAssetLoader;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
@@ -46,12 +47,15 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 10;
     private static final int REQ_LOC = 11;
     private static final int REQ_STORAGE = 12;
+    private static final int REQ_MEDIA = 13;
+    private static final String MEDIA_LOC = "android.permission.ACCESS_MEDIA_LOCATION";
 
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
     private Uri cameraUri;
     private GeolocationPermissions.Callback geoCb;
     private String geoOrigin;
+    private Intent pendingPick;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -141,6 +145,12 @@ public class MainActivity extends Activity {
                     }
                 } else {
                     intent = galleryIntent();
+                    // Izin agar data GPS di foto galeri tidak dihapus oleh Android (10+).
+                    if (Build.VERSION.SDK_INT >= 29 && checkSelfPermission(MEDIA_LOC) != PackageManager.PERMISSION_GRANTED) {
+                        pendingPick = intent;
+                        requestPermissions(new String[]{MEDIA_LOC}, REQ_MEDIA);
+                        return true;
+                    }
                 }
                 try {
                     startActivityForResult(intent, REQ_FILE);
@@ -161,6 +171,54 @@ public class MainActivity extends Activity {
         else web.loadUrl(HOME);
     }
 
+    /**
+     * Salin foto pilihan ke cache dalam bentuk aslinya (dengan metadata GPS bila
+     * diizinkan), supaya aplikasi web bisa membaca lokasi dan jam dari EXIF.
+     */
+    private Uri copyOriginal(Uri src) {
+        try {
+            Uri media = src;
+            if (!"media".equals(src.getAuthority())) {
+                // Google Foto menyelipkan URI media asli di dalam path-nya.
+                for (String seg : src.getPathSegments()) {
+                    if (seg.startsWith("content://media/")) {
+                        media = Uri.parse(seg);
+                        break;
+                    }
+                }
+            }
+            InputStream in = null;
+            if (Build.VERSION.SDK_INT >= 29 && "media".equals(media.getAuthority())
+                    && checkSelfPermission(MEDIA_LOC) == PackageManager.PERMISSION_GRANTED) {
+                try {
+                    in = getContentResolver().openInputStream(MediaStore.setRequireOriginal(media));
+                } catch (Exception e) {
+                    in = null;
+                }
+            }
+            if (in == null) in = getContentResolver().openInputStream(src);
+            if (in == null) return src;
+            String type = getContentResolver().getType(src);
+            String ext = "jpg";
+            if (type != null) {
+                if (type.contains("png")) ext = "png";
+                else if (type.contains("webp")) ext = "webp";
+                else if (type.contains("heic") || type.contains("heif")) ext = "heic";
+            }
+            File dir = new File(getCacheDir(), "camera");
+            dir.mkdirs();
+            File f = new File(dir, "PICK_" + System.currentTimeMillis() + "." + ext);
+            try (InputStream is = in; FileOutputStream os = new FileOutputStream(f)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = is.read(buf)) > 0) os.write(buf, 0, n);
+            }
+            return FileProvider.getUriForFile(this, getPackageName() + ".files", f);
+        } catch (Exception e) {
+            return src;
+        }
+    }
+
     private Intent galleryIntent() {
         return new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
     }
@@ -178,7 +236,7 @@ public class MainActivity extends Activity {
         if (requestCode != REQ_FILE || fileCb == null) return;
         Uri[] result = null;
         if (resultCode == RESULT_OK) {
-            if (data != null && data.getData() != null) result = new Uri[]{data.getData()};
+            if (data != null && data.getData() != null) result = new Uri[]{copyOriginal(data.getData())};
             else if (cameraUri != null) result = new Uri[]{cameraUri};
         }
         fileCb.onReceiveValue(result);
@@ -188,6 +246,21 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_MEDIA && pendingPick != null) {
+            Intent it = pendingPick;
+            pendingPick = null;
+            try {
+                startActivityForResult(it, REQ_FILE);
+            } catch (Exception e) {
+                try {
+                    startActivityForResult(Intent.createChooser(contentIntent(), "Pilih foto"), REQ_FILE);
+                } catch (Exception e2) {
+                    if (fileCb != null) fileCb.onReceiveValue(null);
+                    fileCb = null;
+                }
+            }
+            return;
+        }
         if (requestCode == REQ_LOC && geoCb != null) {
             boolean ok = false;
             for (int g : grantResults) if (g == PackageManager.PERMISSION_GRANTED) ok = true;

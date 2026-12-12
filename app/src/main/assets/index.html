@@ -29,17 +29,79 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand h1{font-size:19px;font-weight:800}
 .brand p{margin:0;font-size:12.5px;color:var(--mute)}
 .top .sp{flex:1}
+.hbtn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;cursor:pointer;flex:none}
+.hbtn svg{width:20px;height:20px}
 .chipS{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:6px 12px;white-space:nowrap}
 .chipS i{width:7px;height:7px;border-radius:50%;background:var(--mute)}
 .chipS.on{color:var(--ok)}.chipS.on i{background:var(--ok)}
 @media(max-width:520px){.brand p{display:none}}
 </style>
 <header class="top"><div class="in">
+<button class="hbtn hide" id="homeBtn" type="button" aria-label="Kembali ke Beranda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 5-7 7 7 7"/></svg></button>
 <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.5" fill="#ff3b30"/></svg></div>
 <div class="brand"><h1>Kamera GPS</h1><p>Stempel lokasi profesional untuk dokumentasi lapangan</p></div>
 <span class="sp"></span>
 <span class="chipS" id="gpsChip"><i></i><span>Koordinat belum diisi</span></span>
 </div></header>
+
+<style>
+.home{max-width:1320px;margin:auto;padding:18px 16px 48px;display:grid;gap:22px}
+.hero{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);align-items:stretch}}
+.hello{display:grid;align-content:center;gap:10px;padding:6px 2px}
+.hello p{margin:0;color:var(--mute);font-size:15px}
+.hello .hi{color:var(--acc);font-weight:700;font-size:14px}
+.hello h2{font-size:clamp(30px,4.6vw,46px);font-weight:800}
+.big{position:relative;display:grid;align-content:space-between;gap:26px;min-height:172px;padding:20px;border-radius:24px;cursor:pointer;overflow:hidden;isolation:isolate;transition:transform .15s}
+.big:active{transform:scale(.985)}
+.big::after{content:"";position:absolute;right:-40px;bottom:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.1);z-index:-1}
+.big .ic{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:rgba(255,255,255,.18)}
+.big .ic svg{width:30px;height:30px}
+.big b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.big small{display:block;font-size:14px;opacity:.85;margin-top:4px;line-height:1.4}
+.big.cam{background:linear-gradient(150deg,var(--acc),color-mix(in srgb,var(--acc) 70%,#000));color:var(--accInk);box-shadow:0 22px 40px -22px var(--acc)}
+.big.glr{background:light-dark(#121418,#1c1f24);color:#fff;box-shadow:0 22px 40px -24px rgba(0,0,0,.6)}
+.big.glr .ic{background:rgba(255,255,255,.1)}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:640px){.quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.qt{display:grid;align-content:start;gap:10px;padding:16px;border-radius:18px;background:var(--panel);border:1px solid var(--line);cursor:pointer;text-align:left;font:inherit;color:inherit}
+.qt:hover{border-color:var(--mute)}
+.qt span.i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+.qt svg{width:22px;height:22px}
+.qt b{font-size:15px}
+.qt small{display:block;color:var(--mute);font-size:12.5px;line-height:1.35;margin-top:2px}
+.sec h3{font-size:18px;font-weight:800;margin-bottom:12px}
+.recent{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.rc{display:grid;gap:6px;padding:0;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.rc img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;background:var(--raise);display:block}
+.rc b{font-size:13.5px;line-height:1.3;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc small{font-size:12px;color:var(--mute)}
+.empty2{padding:22px;border-radius:18px;border:1px dashed var(--line);color:var(--mute);font-size:14px;text-align:center}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step{display:flex;gap:12px;padding:16px;border-radius:18px;background:var(--panel);border:1px solid var(--line);font-size:14px;color:var(--mute)}
+.step i{font-style:normal;flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:14px}
+.step b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+</style>
+<section class="home" id="home">
+<div class="hero">
+<div class="hello"><p class="hi" id="greet">Selamat datang</p><h2>Foto lapangan dengan lokasi yang akurat</h2><p>Lokasi, alamat, dan jam terisi otomatis, dari GPS perangkat maupun dari data foto.</p></div>
+<label class="big cam" for="cam"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></span><span><b>Ambil foto</b><small>Kamera, dengan GPS perangkat dan jam sekarang terisi otomatis</small></span></label>
+<label class="big glr" for="gal"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg></span><span><b>Dari galeri</b><small>Lokasi, alamat, dan jam diambil dari data (metadata) foto</small></span></label>
+</div>
+<div class="quick">
+<button class="qt" type="button" data-go="loc" data-f="map"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg></span><span><b>Pilih di peta</b><small>Ketuk titik, koordinat terisi</small></span></button>
+<button class="qt" type="button" data-go="loc" data-f="q"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></span><span><b>Cari lokasi</b><small>Ketik kota atau tempat</small></span></button>
+<button class="qt" type="button" data-go="sty" data-f="tgal"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span><span><b>Template stempel</b><small>11 gaya, huruf, warna</small></span></button>
+<button class="qt" type="button" data-go="det" data-f="org"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6"/></svg></span><span><b>Data proyek</b><small>Perusahaan, catatan, logo</small></span></button>
+</div>
+<div class="sec"><h3>Terakhir disimpan</h3><div class="recent" id="recent"></div></div>
+<div class="sec"><h3>Cara pakai</h3><div class="steps">
+<div class="step"><i>1</i><span><b>Ambil atau pilih foto</b>Dari kamera: GPS dan jam sekarang. Dari galeri: lokasi dan jam dari data foto.</span></div>
+<div class="step"><i>2</i><span><b>Periksa lokasi</b>Rapikan titik di peta atau cari lokasi. Alamat Jl., Desa, Kec. terisi otomatis.</span></div>
+<div class="step"><i>3</i><span><b>Pilih gaya, simpan</b>Pilih template, lalu simpan ke galeri atau bagikan.</span></div>
+</div></div>
+</section>
 
 <style>
 main{max-width:1320px;margin:auto;padding:18px 16px 40px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
@@ -76,7 +138,7 @@ main{max-width:1320px;margin:auto;padding:18px 16px 40px;display:grid;gap:18px;g
 .msg button{min-height:38px;padding:0 14px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
 input[type=file]{display:none}
 </style>
-<main>
+<main id="editor" class="hide">
 <section class="stage">
 <div class="vf" id="vf">
 <span class="br a"></span><span class="br b"></span><span class="br c"></span><span class="br d"></span>
@@ -175,6 +237,7 @@ textarea{min-height:84px;resize:vertical}
 <div class="mapw"><div id="map" role="application" aria-label="Peta: ketuk untuk memilih titik koordinat"></div>
 <div class="mapHint" id="mapHint">Ketuk peta untuk memilih titik</div>
 <div class="mapBlk hide" id="mapBlk"><div><b>Peta diblokir di tampilan ini</b>Tampilan aplikasi di dalam Claude tidak boleh memuat gambar peta. Buka file kamera-gps.html di Chrome atau Safari untuk memilih titik di peta. Koordinat tetap bisa diisi atau ditempel manual.</div></div></div>
+<label class="tg"><span>Pakai data foto otomatis<small>Lokasi, ketinggian, dan jam dari metadata foto galeri</small></span><input type="checkbox" id="useMeta" checked></label>
 <label class="tg"><span>Isi alamat otomatis saat memilih titik<small>Termasuk nama jalan terdekat, dari OpenStreetMap. Butuh internet</small></span><input type="checkbox" id="autoAddr" checked></label>
 <label class="f">Nama tempat<input id="title" placeholder="Jayapura, Papua, Indonesia"></label>
 <label class="f">Alamat lengkap<textarea id="addr" placeholder="Jl. Ahmad Yani No. 10, Gurabesi, Jayapura Utara, Kota Jayapura, Papua 99111"></textarea></label>
@@ -325,7 +388,7 @@ textarea{min-height:84px;resize:vertical}
 <div class="ov hide" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovT">
 <div class="box">
 <h2 id="ovT">Foto siap disimpan</h2>
-<p class="note">Jika unduhan tidak berjalan otomatis, tekan lama gambar lalu pilih "Simpan gambar".</p>
+<p class="note" id="ovP">Jika unduhan tidak berjalan otomatis, tekan lama gambar lalu pilih "Simpan gambar".</p>
 <img id="ovImg" alt="Hasil foto dengan stempel lokasi">
 <button class="btn dark" type="button" id="ovClose">Selesai</button>
 </div>
@@ -336,7 +399,7 @@ textarea{min-height:84px;resize:vertical}
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-let img=null,dl=null,exifFound=null,logo=null,logoURL='',map=null,mk=null,tileOk=false,tileErr=0;
+let camPending=false,img=null,dl=null,exifFound=null,logo=null,logoURL='',map=null,mk=null,tileOk=false,tileErr=0;
 const ACC=[['#ff3b30','Merah'],['#ff375f','Merah muda'],['#ff9f0a','Oranye'],['#e0b44c','Emas'],['#30d158','Hijau'],['#00c7be','Toska'],['#64d2ff','Biru langit'],['#0a84ff','Biru'],['#bf5af2','Ungu'],['#ffffff','Putih']];
 const TPLS=[['profesional','Profesional'],['timemark','Timemark'],['survei','Survei'],['sorotan','Sorotan'],['sudut','Kartu sudut'],['bingkai','Bingkai'],['elegan','Elegan'],['pita','Pita berita'],['klasik','Klasik'],['laporan','Laporan'],['minimal','Minimal']];
 $('tgal').innerHTML=TPLS.map(([k,n],i)=>`<label class="tc"><input type="radio" name="tpl" value="${k}"${i?'':' checked'}><canvas width="320" height="240" data-t="${k}" aria-hidden="true"></canvas><span>${n}</span></label>`).join('');
@@ -344,7 +407,7 @@ $('gcount').textContent=`Template stempel · ${TPLS.length} gaya`;
 ['gPrev','gNext'].forEach((id,i)=>$(id).addEventListener('click',()=>{const g=$('tgal');g.scrollBy({left:(i?1:-1)*g.clientWidth*.9,behavior:'smooth'})}));
 $('sws').innerHTML=ACC.map(([c,n],i)=>`<label title="${n}"><input type="radio" name="acc" value="${c}"${i?'':' checked'} aria-label="${n}"><span style="background:${c}"></span></label>`).join('');
 const F=['title','addr','lat','lng','alt','tz','org','noteTxt','size','fmt','mapZ','fontSel'];
-const R=['pos','th','tpl','acc','msty'],C=['showAlt','showLogo','autoAddr','showBadge','showAttr'];
+const R=['pos','th','tpl','acc','msty'],C=['showAlt','showLogo','autoAddr','showBadge','showAttr','useMeta'];
 
 /* tabs */
 const tabs=['loc','det','sty'];
@@ -383,17 +446,28 @@ $('logoIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
 $('logoDel').addEventListener('click',()=>{logo=null;logoURL='';$('logoDel').disabled=true;$('logoNote').textContent='Logo PNG transparan memberi hasil paling rapi.';try{localStorage.removeItem('kgps-logo')}catch(e){}render()});
 
 /* foto */
-function loadFile(file){if(!file)return;const im=new Image();
+function loadFile(file,src){if(!file)return;const im=new Image();
  im.onload=()=>{img=im;$('empty').classList.add('hide');cv.classList.remove('hide');$('dock').classList.remove('hide');document.querySelectorAll('.br').forEach(b=>b.classList.add('hide'));render()};
  im.onerror=()=>msg($('exifMsg'),'Foto tidak bisa dibuka. Coba format JPEG atau PNG.');im.src=URL.createObjectURL(file);
- file.arrayBuffer().then(b=>{exifFound=readExif(b);const x=$('exifMsg');
-  if(exifFound&&(exifFound.lat!=null||exifFound.date)){x.className='msg';x.textContent='';const s=document.createElement('span');
-   s.textContent='Foto ini sudah menyimpan '+[exifFound.lat!=null?`lokasi ${exifFound.lat.toFixed(5)}, ${exifFound.lng.toFixed(5)}`:'',exifFound.date?`waktu ${exifFound.date}`:''].filter(Boolean).join(' dan ')+'.';
-   const b2=document.createElement('button');b2.type='button';b2.textContent='Pakai data foto';b2.onclick=useExif;x.append(s,b2)}else x.className='msg hide'}).catch(()=>{})}
-function useExif(){const e=exifFound;if(!e)return;if(e.lat!=null){$('lat').value=e.lat.toFixed(6);$('lng').value=e.lng.toFixed(6)}if(e.alt!=null)$('alt').value=Math.round(e.alt);
- const m=e.date&&e.date.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/);if(m)$('dt').value=`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`;$('exifMsg').className='msg hide';update()}
-['cam','gal'].forEach(id=>$(id).addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''}));
-$('vf').addEventListener('dragover',e=>e.preventDefault());$('vf').addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});
+ openEditor();file.arrayBuffer().then(b=>applyMeta(readExif(b),src)).catch(()=>applyMeta(null,src))}
+const SNAP=['lat','lng','alt','dt','tz','title','addr'];
+function applyMeta(e,src){exifFound=e;const x=$('exifMsg'),before={};SNAP.forEach(k=>before[k]=$(k).value);
+ const auto=$('useMeta').checked,hasLoc=!!(e&&e.lat!=null),got=[];
+ if(src==='cam'){setNow();got.push('jam sekarang')}
+ if(auto&&e){const m=e.date&&e.date.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/);
+  if(m&&m[1]!=='0000'){$('dt').value=`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`;if(src==='cam')got.pop();got.push(`jam foto ${m[4]}:${m[5]}, ${+m[3]}/${+m[2]}/${m[1]}`)}
+  const tzo=e.off&&[...$('tz').options].find(o=>o.value.startsWith(e.off.trim()));if(tzo)$('tz').value=tzo.value;
+  if(hasLoc){$('lat').value=e.lat.toFixed(6);$('lng').value=e.lng.toFixed(6);if(e.alt!=null)$('alt').value=Math.round(e.alt);got.push(`lokasi ${e.lat.toFixed(5)}, ${e.lng.toFixed(5)}`)}}
+ update();x.className='msg';x.textContent='';const sp=document.createElement('span');x.append(sp);
+ const btn=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;x.append(b)};
+ if(auto&&hasLoc){sp.textContent='Dari data foto: '+got.join(' · ')+'.'+($('autoAddr').checked?' Alamat sedang dicari…':'');
+  btn('Batalkan',()=>{SNAP.forEach(k=>$(k).value=before[k]);x.className='msg hide';update()});if($('autoAddr').checked)$('rev').click()}
+ else if(src==='cam'&&auto){sp.textContent='Jam diisi waktu sekarang. Mengambil lokasi dari GPS perangkat…';camPending=true;$('gps').click()}
+ else if(auto){sp.textContent=(got.length?'Dari data foto: '+got.join(' · ')+'. ':'')+'Foto ini tidak menyimpan lokasi GPS. Pilih titik di peta, cari lokasi, atau pakai GPS perangkat.';
+  btn('Pilih di peta',()=>{tab('loc');$('map').scrollIntoView({behavior:'smooth',block:'center'})})}
+ else x.className='msg hide'}
+['cam','gal'].forEach(id=>$(id).addEventListener('change',e=>{loadFile(e.target.files[0],id);e.target.value=''}));
+$('vf').addEventListener('dragover',e=>e.preventDefault());$('vf').addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0],'gal')});
 
 /* ---------- gambar ---------- */
 const FONTS={jakarta:'"Plus Jakarta Sans"',montserrat:'"Montserrat"',poppins:'"Poppins"',oswald:'"Oswald"',playfair:'"Playfair Display"',mono:'"Roboto Mono"'};
@@ -680,7 +754,8 @@ function tiff(v,t){const le=v.getUint16(t)===0x4949,g16=p=>v.getUint16(p,le),g32
  const rat=e=>{const b=t+g32(e.p),o=[];for(let i=0;i<e.c;i++)o.push(g32(b+i*8)/(g32(b+i*8+4)||1));return o};
  const asc=e=>{const b=e.c>4?t+g32(e.p):e.p;let s='';for(let i=0;i<e.c;i++){const ch=v.getUint8(b+i);if(!ch)break;s+=String.fromCharCode(ch)}return s};
  const r={},i0=ifd(g32(t+4));
- if(i0[0x8769]){const ex=ifd(g32(i0[0x8769].p));if(ex[0x9003])r.date=asc(ex[0x9003])}
+ if(i0[0x8769]){const ex=ifd(g32(i0[0x8769].p));if(ex[0x9003])r.date=asc(ex[0x9003]);const of=ex[0x9011]||ex[0x9010];if(of)r.off=asc(of)}
+ if(!r.date&&i0[0x0132])r.date=asc(i0[0x0132]);
  if(i0[0x8825]){const g=ifd(g32(i0[0x8825].p));if(g[2]&&g[4]){const a=rat(g[2]),b=rat(g[4]);let la=a[0]+a[1]/60+a[2]/3600,lo=b[0]+b[1]/60+b[2]/3600;if(g[1]&&asc(g[1])==='S')la=-la;if(g[3]&&asc(g[3])==='W')lo=-lo;if(isFinite(la)&&isFinite(lo)){r.lat=la;r.lng=lo}}
   if(g[6]){r.alt=rat(g[6])[0];if(g[5]&&v.getUint8(g[5].p)===1)r.alt=-r.alt}}
  return r}
@@ -723,20 +798,22 @@ if(AB){$('share').classList.remove('hide');$('dock').classList.add('app');
 $('save').addEventListener('click',async()=>{if(!img)return;
  if(AB){const name=fname(),r=AB.saveImage(await b64(await makeJpeg()),name);
   $('saveNote').textContent=r==='ok'?`Tersimpan di Galeri › Pictures/KameraGPS › ${name}`:r==='perm'?'Izinkan akses penyimpanan, lalu tekan Simpan foto lagi.':'Gagal menyimpan foto. Coba lagi.';
-  if(r==='ok')AB.toast('Foto tersimpan di Galeri');return}
+  if(r==='ok'){AB.toast('Foto tersimpan di Galeri');saveRecent(name)}return}
  await mapReady();render();
  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.94));const out=new Blob([withExif(await blob.arrayBuffer())],{type:'image/jpeg'}),name=fname();
- if(dl){try{await dl.save({filename:name,data:out});$('saveNote').textContent=`Tersimpan: ${name}`;return}catch(e){if(e&&e.code==='declined')return}}
- const url=URL.createObjectURL(out);try{const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
- $('ovImg').src=url;$('ov').classList.remove('hide');$('ovClose').focus()});
+ if(dl){try{await dl.save({filename:name,data:out});$('saveNote').textContent=`Tersimpan: ${name}`;saveRecent(name);return}catch(e){if(e&&e.code==='declined')return}}
+ saveRecent(name);const url=URL.createObjectURL(out);try{const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+ $('ovT').textContent='Foto siap disimpan';$('ovP').textContent='Jika unduhan tidak berjalan otomatis, tekan lama gambar lalu pilih "Simpan gambar".';$('ovImg').src=url;$('ov').classList.remove('hide');$('ovClose').focus()});
 $('ovClose').addEventListener('click',()=>$('ov').classList.add('hide'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('ov').classList.add('hide')});
 
 /* ---------- GPS & alamat ---------- */
 function msg(el,t){el.classList.remove('hide');el.textContent=t}
 $('gps').addEventListener('click',()=>{const el=$('locMsg');if(!navigator.geolocation)return msg(el,'Perangkat ini tidak menyediakan GPS. Isi koordinat secara manual.');msg(el,'Mencari sinyal GPS…');
- navigator.geolocation.getCurrentPosition(p=>{$('lat').value=p.coords.latitude.toFixed(6);$('lng').value=p.coords.longitude.toFixed(6);if(p.coords.altitude!=null)$('alt').value=Math.round(p.coords.altitude);el.classList.add('hide');update()},
- ()=>msg(el,'Lokasi otomatis tidak diizinkan di tampilan ini. Isi koordinat manual, atau buka file aplikasi di browser HP dan izinkan akses lokasi.'),{enableHighAccuracy:true,timeout:15000})});
+ navigator.geolocation.getCurrentPosition(p=>{$('lat').value=p.coords.latitude.toFixed(6);$('lng').value=p.coords.longitude.toFixed(6);if(p.coords.altitude!=null)$('alt').value=Math.round(p.coords.altitude);el.classList.add('hide');update();
+  if(camPending){camPending=false;const sp=$('exifMsg').querySelector('span');if(sp)sp.textContent=`Jam sekarang dan lokasi GPS perangkat (${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}) sudah terisi.`;if($('autoAddr').checked)$('rev').click()}},
+ ()=>{msg(el,'Lokasi otomatis tidak diizinkan atau tidak tersedia. Aktifkan GPS dan izinkan akses lokasi, atau isi koordinat manual.');
+  if(camPending){camPending=false;const sp=$('exifMsg').querySelector('span');if(sp)sp.textContent='Jam sudah diisi, tetapi GPS perangkat tidak tersedia. Pilih titik di peta atau cari lokasi.'}},{enableHighAccuracy:true,timeout:15000,maximumAge:30000})});
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw 0;return r.json()}
 const uniq=a=>a.filter((x,i)=>x&&a.indexOf(x)===i);
 /* wilayah administratif (is_in) + jalan bernama terdekat, satu permintaan Overpass */
@@ -782,7 +859,7 @@ async function forwardGeo(q){
  return null}
 $('rev').addEventListener('click',async()=>{const el=$('locMsg'),c=coords();if(!c)return msg(el,'Isi latitude dan longitude dulu.');msg(el,'Mencari alamat…');
  const r=await reverseGeo(c);if(!r)return msg(el,'Alamat tidak bisa diambil (butuh internet; di dalam Claude memang diblokir). Ketik alamat secara manual.');
- $('addr').value=r.addr;if(r.title)$('title').value=r.title;if(r.street)el.classList.add('hide');else msg(el,'Alamat terisi, tetapi tidak ada jalan bernama di sekitar titik ini (radius 300 m). Tambahkan nama jalan secara manual bila perlu.');update()});
+ $('addr').value=r.addr;if(r.title)$('title').value=r.title;{const sp=$('exifMsg').querySelector('span');if(sp)sp.textContent=sp.textContent.replace(' Alamat sedang dicari…',' Alamat terisi.')}if(r.street)el.classList.add('hide');else msg(el,'Alamat terisi, tetapi tidak ada jalan bernama di sekitar titik ini (radius 300 m). Tambahkan nama jalan secara manual bila perlu.');update()});
 $('fwd').addEventListener('click',async()=>{const el=$('locMsg'),q=($('addr').value||$('title').value).trim();if(!q)return msg(el,'Isi alamat dulu.');msg(el,'Mencari koordinat…');
  const r=await forwardGeo(q);if(!r)return msg(el,'Koordinat tidak ditemukan. Coba alamat lebih singkat (nama jalan dan kota), atau pilih titik di peta.');
  $('lat').value=r.lat.toFixed(6);$('lng').value=r.lng.toFixed(6);el.classList.add('hide');update()});
@@ -843,12 +920,29 @@ function syncMap(){if(!map||!mk)return;const c=coords();if(!c)return;const p=mk.
  if(!map.hasLayer(mk)||Math.abs(p.lat-c.lat)>1e-6||Math.abs(p.lng-c.lng)>1e-6){mk.setLatLng([c.lat,c.lng]).addTo(map);map.setView([c.lat,c.lng],Math.max(map.getZoom(),15))}}
 
 /* ---------- jalankan ---------- */
+/* ---------- beranda ---------- */
+function route(){const ed=location.hash==='#editor';$('home').classList.toggle('hide',ed);$('editor').classList.toggle('hide',!ed);$('homeBtn').classList.toggle('hide',!ed);
+ if(ed){if(map)setTimeout(()=>map.invalidateSize(),60)}else{renderRecent();greet()}window.scrollTo(0,0)}
+function openEditor(){if(location.hash!=='#editor')location.hash='editor';else route()}
+function greet(){const h=new Date().getHours();$('greet').textContent=h<11?'Selamat pagi':h<15?'Selamat siang':h<18?'Selamat sore':'Selamat malam'}
+function saveRecent(name){try{const k=Math.min(1,360/Math.max(cv.width,cv.height)),c=document.createElement('canvas');c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);
+ let list=[];try{list=JSON.parse(localStorage.getItem('kgps-recent')||'[]')}catch(e){}list.unshift({t:c.toDataURL('image/jpeg',.72),n:name,p:$('title').value.trim(),d:dateLine()});
+ for(let n=8;n>0;n-=2){try{localStorage.setItem('kgps-recent',JSON.stringify(list.slice(0,n)));break}catch(e){}}}catch(e){}}
+function renderRecent(){const box=$('recent');box.textContent='';let list=[];try{list=JSON.parse(localStorage.getItem('kgps-recent')||'[]')}catch(e){}
+ if(!list.length){const d=document.createElement('div');d.className='empty2';d.style.gridColumn='1/-1';d.textContent='Belum ada foto. Foto yang kamu simpan akan muncul di sini.';box.append(d);return}
+ list.forEach(r=>{const b=document.createElement('button');b.type='button';b.className='rc';const im=document.createElement('img');im.alt='';im.src=String(r.t||'').startsWith('data:image/')?r.t:'';
+  const t=document.createElement('b');t.textContent=r.p||r.n||'Foto';const sm=document.createElement('small');sm.textContent=r.d||'';b.append(im,t,sm);
+  b.addEventListener('click',()=>{$('ovT').textContent=r.p||'Foto tersimpan';$('ovP').textContent=(r.n?r.n+' · ':'')+(window.AndroidBridge?'Foto aslinya ada di Galeri, folder Pictures/KameraGPS.':'Pratinjau kecil. Foto aslinya ada di folder unduhan.');$('ovImg').src=im.src;$('ov').classList.remove('hide');$('ovClose').focus()});box.append(b)})}
+$('homeBtn').addEventListener('click',()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}route()});
+window.addEventListener('hashchange',route);window.addEventListener('popstate',route);
+document.querySelectorAll('.qt').forEach(q=>q.addEventListener('click',()=>{openEditor();tab(q.dataset.go);setTimeout(()=>{const el=$(q.dataset.f);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});if(el.tagName==='INPUT')el.focus({preventScroll:true})},150)}));
+
 function update(){const c=coords();$('gmap').href=c?`https://www.google.com/maps?q=${c.lat},${c.lng}`:'https://www.google.com/maps';
  $('coordPrev').textContent=c?coordText(c):'Tempel koordinat Google Maps ke kolom Latitude, misalnya -2.5334, 140.7172';
  const ch=$('gpsChip');ch.classList.toggle('on',!!c);ch.lastElementChild.textContent=c?`${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`:'Koordinat belum diisi';
  const a=val('acc')==='#ffffff'?'#ff3b30':val('acc'),rs=document.documentElement.style;rs.setProperty('--acc',a);syncMap();rs.setProperty('--accInk',onAcc(a));store();render()}
 if(window.AndroidBridge){$('mapBlk').innerHTML='<div><b>Peta tidak bisa dimuat</b>Periksa koneksi internet, lalu buka ulang aplikasi. Koordinat tetap bisa diisi manual.</div>'}
-restore();setNow();try{initMap()}catch(e){$('mapBlk').classList.remove('hide')}
+restore();setNow();route();try{initMap()}catch(e){$('mapBlk').classList.remove('hide')}
 $('f').addEventListener('input',e=>{if(e.target.id!=='q')update()});$('f').addEventListener('change',update);$('f').addEventListener('submit',e=>e.preventDefault());
 $('now').addEventListener('click',()=>{setNow();update()});
 update();
