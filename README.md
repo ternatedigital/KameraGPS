@@ -22,6 +22,7 @@
 - **Ambil foto** dengan kamera: jam sekarang dan GPS perangkat terisi otomatis.
 - **Dari galeri**: lokasi GPS, ketinggian, jam, dan zona waktu dibaca dari metadata (EXIF) foto.
 - **Peta interaktif**: ketuk titik di peta, koordinat langsung terisi. Ada peta jalan, satelit, dan hibrid.
+- **Nomor titik manual** (Titik, Patok, STA, BM, dll.) dengan tombol − / + dan naik otomatis setiap simpan. Nomor tampil di foto, penanda peta, nama file, dan EXIF.
 - **Cari lokasi** dengan mengetik nama kota, tempat, atau alamat.
 - **Alamat otomatis** format Indonesia: Jl., Desa/Kel., Kec., Kab./Kota, Provinsi, sesuai titik koordinat.
 - **11 template stempel**: Profesional, Timemark, Survei, Sorotan, Kartu sudut, Bingkai, Elegan, Pita berita, Klasik, Laporan, Minimal.

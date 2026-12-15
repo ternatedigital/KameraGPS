@@ -233,6 +233,20 @@ textarea{min-height:84px;resize:vertical}
 .coordBox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--raise);border:1px dashed var(--line);font-size:13.5px}
 .coordBox b{font-variant-numeric:tabular-nums;flex:1 1 180px}
 .coordBox a,.coordBox button{font-weight:700;color:var(--acc);text-decoration:none;background:none;border:0;cursor:pointer;padding:6px 4px}
+.ptbox{display:grid;gap:10px;padding:14px;border-radius:16px;background:var(--raise);border:1px solid var(--line)}
+.pth{display:flex;gap:12px;align-items:center}
+.pth b{display:block;font-size:15px}
+.pth small{display:block;color:var(--mute);font-size:12.5px}
+.pti{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--acc);color:var(--accInk);flex:none}
+.pti svg{width:21px;height:21px}
+.ptrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px}
+.ptrow>input{background:var(--panel)!important}
+.ptnum{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.ptnum button{border:0;background:transparent;font-size:22px;font-weight:700;cursor:pointer;color:var(--acc)}
+.ptnum button:active{background:var(--raise)}
+.ptnum input{border:0!important;border-radius:0!important;text-align:center;font-weight:800;font-size:18px!important;background:transparent!important;min-height:46px!important}
+.ptTip{background:var(--acc)!important;color:var(--accInk)!important;border:0!important;font:800 12.5px/1.2 "Plus Jakarta Sans",sans-serif!important;padding:4px 9px!important;border-radius:999px!important;box-shadow:0 4px 12px -4px rgba(0,0,0,.5)!important}
+.ptTip::before{display:none}
 .srch{position:relative;z-index:20}
 .sbox{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--raise);transition:border-color .15s}
 .sbox:focus-within{border-color:var(--acc);background:var(--panel)}
@@ -269,6 +283,16 @@ textarea{min-height:84px;resize:vertical}
 <form id="f" autocomplete="off">
 
 <div class="pane" id="p-loc" role="tabpanel" aria-labelledby="t-loc">
+<div class="ptbox">
+<div class="pth"><span class="pti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><path d="M10.5 8.5h3M12 7v6"/></svg></span><span><b>Nomor titik</b><small>Tampil di foto, penanda peta, dan nama file</small></span></div>
+<div class="ptrow">
+<input id="ptPre" list="ptList" value="Titik" placeholder="Awalan" aria-label="Awalan nomor titik" autocomplete="off">
+<div class="ptnum"><button type="button" id="ptDec" aria-label="Kurangi nomor titik">−</button><input id="ptNo" inputmode="numeric" placeholder="01" aria-label="Nomor titik" autocomplete="off"><button type="button" id="ptInc" aria-label="Tambah nomor titik">+</button></div>
+</div>
+<datalist id="ptList"><option value="Titik"><option value="Patok"><option value="STA"><option value="BM"><option value="Tiang"><option value="Pohon"><option value="Rumah"><option value="Sampel"><option value="Lokasi"></datalist>
+<label class="tg"><span>Naikkan nomor otomatis setelah simpan<small>Mis. Titik 07 → Titik 08</small></span><input type="checkbox" id="ptAuto" checked></label>
+<label class="tg"><span>Tampilkan nomor titik di foto</span><input type="checkbox" id="showPt" checked></label>
+</div>
 <div class="srch">
 <div class="sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
 <input id="q" type="search" placeholder="Cari kota, tempat, atau alamat…" enterkeyhint="search" autocomplete="off" aria-label="Cari lokasi" aria-controls="sres">
@@ -474,8 +498,8 @@ $('tgal').innerHTML=TPLS.map(([k,n],i)=>`<label class="tc"><input type="radio" n
 $('gcount').textContent=`Template stempel · ${TPLS.length} gaya`;
 ['gPrev','gNext'].forEach((id,i)=>$(id).addEventListener('click',()=>{const g=$('tgal');g.scrollBy({left:(i?1:-1)*g.clientWidth*.9,behavior:'smooth'})}));
 $('sws').innerHTML=ACC.map(([c,n],i)=>`<label title="${n}"><input type="radio" name="acc" value="${c}"${i?'':' checked'} aria-label="${n}"><span style="background:${c}"></span></label>`).join('');
-const F=['title','addr','lat','lng','alt','tz','org','noteTxt','size','fmt','mapZ','fontSel'];
-const R=['pos','th','tpl','acc','msty'],C=['showAlt','showLogo','autoAddr','showBadge','showAttr','useMeta'];
+const F=['title','addr','lat','lng','alt','tz','org','noteTxt','size','fmt','mapZ','fontSel','ptPre','ptNo'];
+const R=['pos','th','tpl','acc','msty'],C=['showAlt','showLogo','autoAddr','showBadge','showAttr','useMeta','ptAuto','showPt'];
 
 /* tabs */
 const tabs=['loc','det','sty'];
@@ -581,7 +605,7 @@ function drawIll(c,x,y,s,co,col){const r=rng(co?Math.round(co.lat*1e4)*31+Math.r
  c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=Math.max(2,s*.02);rr(c,x,y,s,s,rad);c.stroke()}
 function drawLogo(c,x,y,maxW,maxH){if(!logo)return 0;const k=Math.min(maxW/logo.width,maxH/logo.height),w=logo.width*k,h=logo.height*k;c.drawImage(logo,x,y+(maxH-h)/2,w,h);return w}
 
-function S(){const co=coords(),alt=num('alt');return{co,title:$('title').value.trim(),addr:$('addr').value.trim(),org:$('org').value.trim(),note:$('noteTxt').value.trim(),
+function S(){const co=coords(),alt=num('alt');return{co,pt:ptText(),title:$('title').value.trim(),addr:$('addr').value.trim(),org:$('org').value.trim(),note:$('noteTxt').value.trim(),
  coord:coordText(co),alt:$('showAlt').checked&&alt!=null?`Alt ${alt} m`:'',date:dateLine(),p:parseDT(),map:mapSt()!=='off',logo:$('showLogo').checked&&logo,
  dark:val('th')!=='l',glass:val('th')==='g',top:val('pos')==='t',acc:val('acc')||'#ff3b30'}}
 
@@ -591,7 +615,8 @@ function compose(cnv,src,maxD,name){const W=src.naturalWidth||src.width,H=src.na
  try{const fr=T.frame?T.frame(w,h,u,fs,s):null;cnv.width=w+(fr?fr.l+fr.r:0);cnv.height=h+(fr?fr.t+fr.b:0);ctx.textBaseline='top';
   if(fr){ctx.fillStyle=fr.bg;ctx.fillRect(0,0,cnv.width,cnv.height);ctx.drawImage(src,fr.l,fr.t,w,h);T.draw(cnv.width,cnv.height,u,fs,s,{x:fr.l,y:fr.t,w,h},fr)}
   else{ctx.drawImage(src,0,0,w,h);T.draw(w,h,u,fs,s)}
-  if($('showBadge').checked&&!T.noBadge){ctx.save();if(fr)ctx.translate(fr.l,fr.t);badge(w,h,u,fs,s);ctx.restore()}}finally{ctx=prev}}
+  if($('showBadge').checked&&!T.noBadge){ctx.save();if(fr)ctx.translate(fr.l,fr.t);badge(w,h,u,fs,s);ctx.restore()}
+  if($('showPt').checked&&s.pt){ctx.save();if(fr)ctx.translate(fr.l,fr.t);ptBadge(w,h,u,fs,s,name==='pita');ctx.restore()}}finally{ctx=prev}}
 let sample=null,thT=0;
 function sampleImg(){if(sample)return sample;const c=document.createElement('canvas');c.width=1200;c.height=900;const g=c.getContext('2d');
  const gr=g.createLinearGradient(0,0,0,900);gr.addColorStop(0,'#5d84ad');gr.addColorStop(.52,'#e2ad83');gr.addColorStop(.53,'#41603d');gr.addColorStop(1,'#22341c');g.fillStyle=gr;g.fillRect(0,0,1200,900);
@@ -603,6 +628,18 @@ function drawPrev(){const c=$('mapPrev');if(!c)return;const g=c.getContext('2d')
  const msg=t=>{g.fillStyle=getComputedStyle(document.body).color;g.globalAlpha=.6;g.font=font(600,S*.07);g.textAlign='center';wrap(g,t,S*.8,3).forEach((l,i)=>g.fillText(l,S/2,S*.4+i*S*.09));g.globalAlpha=1;g.textAlign='left'};
  if(st==='off')return msg('Tanpa peta di stempel');if(!co)return msg('Isi koordinat untuk melihat peta');
  const e=MAPC[mapKey(co)];drawMap(g,0,0,S,co,val('acc')||'#ff3b30');if(['road','sat','hyb'].includes(st)&&e&&!e.c&&!e.f){g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,S*.84,S,S*.16);g.fillStyle='#fff';g.font=font(700,S*.06);g.fillText('Memuat peta…',S*.06,S*.88)}}
+/* ---------- nomor titik ---------- */
+function ptParts(){const no=$('ptNo').value.trim();return no?{pre:$('ptPre').value.trim(),no}:null}
+function ptText(){const p=ptParts();return p?(p.pre?p.pre+' ':'')+p.no:''}
+function bump(d){const v=$('ptNo').value.trim(),m=v.match(/^(.*?)(\d+)(\D*)$/);
+ if(m){const n=Math.max(0,parseInt(m[2],10)+d);$('ptNo').value=m[1]+String(n).padStart(m[2].length,'0')+m[3]}else if(!v&&d>0)$('ptNo').value='01';update()}
+function ptBadge(w,h,u,fs,s,pita){const p=ptParts();if(!p)return;const m=u*2.4,sz=fs*1.05,A=pinCol(s),oi=onAcc(A),ph=sz*2.35,px=sz*.85;
+ ctx.font=font(700,sz*.7);const pw=p.pre?ctx.measureText(p.pre).width+px*2:0;ctx.font=font(800,sz*1.38);const nw=ctx.measureText(p.no).width+px*(p.pre?1.6:2);
+ const W=pw+nw,x=m,y=pita?fs*2.5+m*.8:(s.top?h-m-ph:m);
+ ctx.save();ctx.shadowColor='rgba(0,0,0,.4)';ctx.shadowBlur=fs*1.2;ctx.shadowOffsetY=fs*.2;ctx.fillStyle=A;rr(ctx,x,y,W,ph,ph/2);ctx.fill();ctx.restore();
+ if(pw){ctx.save();rr(ctx,x,y,W,ph,ph/2);ctx.clip();ctx.fillStyle=s.dark?'rgba(13,15,19,.86)':'rgba(255,255,255,.95)';ctx.fillRect(x,y,pw,ph);ctx.restore()}
+ ctx.textBaseline='middle';if(pw)txt(p.pre,x+px,y+ph/2,700,sz*.7,s.dark?'rgba(255,255,255,.82)':'#0e1013');
+ txt(p.no,x+pw+(p.pre?px*.8:px),y+ph/2+sz*.04,800,sz*1.38,oi);ctx.textBaseline='top'}
 function badge(w,h,u,fs,s){const co=s.co;if(!co)return;
  const t=$('fmt').value==='dms'?`${dms(co.lat,'N','S')}  ${dms(co.lng,'E','W')}`:`${co.lat.toFixed(6)}, ${co.lng.toFixed(6)}`;
  const sz=fs*1.02,m=u*2.4;ctx.font=font(700,sz);const tw=ctx.measureText(t).width,ph=sz*2.15,pr=sz*.36,pw=tw+sz*2.75,x=w-m-pw,y=s.top?h-m-ph:m;
@@ -645,7 +682,7 @@ function timemark(w,h,u,fs,s){const m=u*2.6,P=pal(s.dark),p=s.p,gap=fs*.35,pd=fs
 
 /* Survei: tabel teknis dengan kepala berwarna */
 function survei(w,h,u,fs,s){const m=u*2.4,P=pal(s.dark),bw=w-m*2,pd=fs*.7,hh=fs*2.5,mw=s.map?Math.min(fs*9.5,bw*.3):0,lw=fs*6.4,vw=bw-lw-mw-pd*1.4,p=s.p,VS=fs*.82;
- const rows=[['Lokasi',s.title,1,800],['Alamat',s.addr,3,500],['Koordinat',s.co?shortC(s.co):'',1,700],['Waktu',s.date,1,600],['Ketinggian',s.alt.replace('Alt ',''),1,600],['Catatan',s.note,2,500]].filter(r=>r[1]);
+ const rows=[['Nomor titik',s.pt,1,800],['Lokasi',s.title,1,800],['Alamat',s.addr,3,500],['Koordinat',s.co?shortC(s.co):'',1,700],['Waktu',s.date,1,600],['Ketinggian',s.alt.replace('Alt ',''),1,600],['Catatan',s.note,2,500]].filter(r=>r[1]);
  rows.forEach(r=>{r.L=lines(r[1],r[3],VS,vw,r[2]);r.h=Math.max(1,r.L.length)*VS*1.36+fs*.8});
  const tb=Math.max(rows.reduce((a,r)=>a+r.h,0),mw?fs*6:fs*2),bh=hh+tb,y=s.top?m:h-m-bh,x=m,A=pinCol(s),oi=onAcc(A);
  panel(x,y,bw,bh,fs*.5,s);ctx.save();rr(ctx,x,y,bw,bh,fs*.5);ctx.clip();ctx.fillStyle=A;ctx.fillRect(x,y,bw,hh);ctx.restore();
@@ -841,7 +878,7 @@ function writeIfd(u8,dv,off,es){es.sort((a,b)=>a.tag-b.tag);dv.setUint16(off,es.
   if(e.bytes.length<=4)u8.set(e.bytes,p+8);else{dv.setUint32(p+8,dOff,true);u8.set(e.bytes,dOff);dOff+=e.bytes.length+(e.bytes.length&1)}});dv.setUint32(off+2+12*es.length,0,true)}
 function buildExif(){const co=coords(),p=parseDT(),alt=num('alt');
  const ifd0=[{tag:0x0131,...A('CAMLOC')}],exif=[],gps=[];
- const desc=[$('title').value.trim(),$('addr').value.trim()].filter(Boolean).join(' - ');if(desc)ifd0.push({tag:0x010E,...A(desc)});
+ const desc=[ptText(),$('title').value.trim(),$('addr').value.trim()].filter(Boolean).join(' - ');if(desc)ifd0.push({tag:0x010E,...A(desc)});
  const org=$('org').value.trim();if(org)ifd0.push({tag:0x013B,...A(org)});
  if(p){const s=`${p.y}:${pad(p.mo)}:${pad(p.d)} ${pad(p.h)}:${pad(p.mi)}:00`;ifd0.push({tag:0x0132,...A(s)});exif.push({tag:0x9003,...A(s)},{tag:0x9004,...A(s)},{tag:0x9011,...A($('tz').value.split('|')[0])})}
  if(co){gps.push({tag:0,...BYTES([2,3,0,0])},{tag:1,...A(co.lat<0?'S':'N')},{tag:2,...RAT(toDMS(co.lat))},{tag:3,...A(co.lng<0?'W':'E')},{tag:4,...RAT(toDMS(co.lng))});
@@ -856,7 +893,7 @@ function withExif(jpg){const src=new Uint8Array(jpg),seg=buildExif();let o=2;if(
  const out=new Uint8Array(src.length+seg.length);out.set(src.subarray(0,o));out.set(seg,o);out.set(src.subarray(o),o+seg.length);return out}
 
 /* ---------- simpan ---------- */
-function fname(){const p=parseDT();return p?`CAMLOC_${p.y}${pad(p.mo)}${pad(p.d)}_${pad(p.h)}${pad(p.mi)}.jpg`:'CAMLOC_foto.jpg'}
+function fname(){const p=parseDT(),t=ptText().replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,''),k=t?t+'_':'';return p?`CAMLOC_${k}${p.y}${pad(p.mo)}${pad(p.d)}_${pad(p.h)}${pad(p.mi)}.jpg`:`CAMLOC_${k}foto.jpg`}
 const AB=window.AndroidBridge;
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
 async function makeJpeg(){await mapReady();render();const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.94));return new Blob([withExif(await blob.arrayBuffer())],{type:'image/jpeg'})}
@@ -994,12 +1031,13 @@ function route(){const ed=location.hash==='#editor';navOn(ed?null:'home');$('hom
 function openEditor(){if(location.hash!=='#editor')location.hash='editor';else route()}
 function greet(){const h=new Date().getHours();$('greet').textContent=h<11?'Selamat pagi':h<15?'Selamat siang':h<18?'Selamat sore':'Selamat malam'}
 function saveRecent(name){try{const k=Math.min(1,360/Math.max(cv.width,cv.height)),c=document.createElement('canvas');c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);
- let list=[];try{list=JSON.parse(localStorage.getItem('kgps-recent')||'[]')}catch(e){}list.unshift({t:c.toDataURL('image/jpeg',.72),n:name,p:$('title').value.trim(),d:dateLine()});
- for(let n=8;n>0;n-=2){try{localStorage.setItem('kgps-recent',JSON.stringify(list.slice(0,n)));break}catch(e){}}}catch(e){}}
+ let list=[];try{list=JSON.parse(localStorage.getItem('kgps-recent')||'[]')}catch(e){}list.unshift({t:c.toDataURL('image/jpeg',.72),n:name,pt:ptText(),p:$('title').value.trim(),d:dateLine()});
+ for(let n=8;n>0;n-=2){try{localStorage.setItem('kgps-recent',JSON.stringify(list.slice(0,n)));break}catch(e){}}}catch(e){}
+ if($('ptAuto').checked&&$('ptNo').value.trim())bump(1)}
 function renderRecent(){const box=$('recent');box.textContent='';let list=[];try{list=JSON.parse(localStorage.getItem('kgps-recent')||'[]')}catch(e){}
  if(!list.length){const d=document.createElement('div');d.className='empty2';d.style.gridColumn='1/-1';d.textContent='Belum ada foto. Foto yang kamu simpan akan muncul di sini.';box.append(d);return}
  list.forEach(r=>{const b=document.createElement('button');b.type='button';b.className='rc';const im=document.createElement('img');im.alt='';im.src=String(r.t||'').startsWith('data:image/')?r.t:'';
-  const t=document.createElement('b');t.textContent=r.p||r.n||'Foto';const sm=document.createElement('small');sm.textContent=r.d||'';b.append(im,t,sm);
+  const t=document.createElement('b');t.textContent=[r.pt,r.p].filter(Boolean).join(' · ')||r.n||'Foto';const sm=document.createElement('small');sm.textContent=r.d||'';b.append(im,t,sm);
   b.addEventListener('click',()=>{$('ovT').textContent=r.p||'Foto tersimpan';$('ovP').textContent=(r.n?r.n+' · ':'')+(window.AndroidBridge?'Foto aslinya ada di Galeri, folder Pictures/CAMLOC.':'Pratinjau kecil. Foto aslinya ada di folder unduhan.');$('ovImg').src=im.src;$('ov').classList.remove('hide');$('ovClose').focus()});box.append(b)})}
 function navOn(k){document.querySelectorAll('.bnav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===k))}
 function stats(){const c=coords();$('stLoc').textContent=c?($('title').value.trim().split(',')[0]||`${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`):'Belum ada';
@@ -1008,14 +1046,17 @@ function tick(){const d=new Date();$('clock').textContent=`${pad(d.getHours())}:
 tick();setInterval(tick,20000);
 document.querySelectorAll('.bnav [data-nav]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.nav;
  if(k==='home'){$('homeBtn').click();return}openEditor();tab(k);navOn(k);setTimeout(()=>{const p=document.querySelector('.panel');if(p&&innerWidth<960)p.scrollIntoView({behavior:'smooth',block:'start'})},120)}));
+$('ptInc').addEventListener('click',()=>bump(1));$('ptDec').addEventListener('click',()=>bump(-1));
 $('homeBtn').addEventListener('click',()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}route()});
 window.addEventListener('hashchange',route);window.addEventListener('popstate',route);
 document.querySelectorAll('.qt').forEach(q=>q.addEventListener('click',()=>{openEditor();tab(q.dataset.go);setTimeout(()=>{const el=$(q.dataset.f);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});if(el.tagName==='INPUT')el.focus({preventScroll:true})},150)}));
 
+let lastTip=null;
+function tipSync(){if(!mk||!window.L)return;const t=ptText();if(t===lastTip)return;lastTip=t;mk.unbindTooltip();if(t)mk.bindTooltip(t,{permanent:true,direction:'top',offset:[0,-46],className:'ptTip'})}
 function update(){const c=coords();$('gmap').href=c?`https://www.google.com/maps?q=${c.lat},${c.lng}`:'https://www.google.com/maps';
  $('coordPrev').textContent=c?coordText(c):'Tempel koordinat Google Maps ke kolom Latitude, misalnya -2.5334, 140.7172';
  const ch=$('gpsChip');ch.classList.toggle('on',!!c);ch.lastElementChild.textContent=c?`${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`:'Koordinat belum diisi';
- const a=val('acc')==='#ffffff'?'#ff3b30':val('acc'),rs=document.documentElement.style;rs.setProperty('--acc',a);syncMap();rs.setProperty('--accInk',onAcc(a));store();render()}
+ const a=val('acc')==='#ffffff'?'#ff3b30':val('acc'),rs=document.documentElement.style;rs.setProperty('--acc',a);syncMap();rs.setProperty('--accInk',onAcc(a));tipSync();store();render()}
 if(window.AndroidBridge){$('mapBlk').innerHTML='<div><b>Peta tidak bisa dimuat</b>Periksa koneksi internet, lalu buka ulang aplikasi. Koordinat tetap bisa diisi manual.</div>'}
 /* ---------- PWA (GitHub Pages) ---------- */
 {const web=/^https?:$/.test(location.protocol)&&!window.AndroidBridge&&!/claude|anthropic/.test(location.hostname);
